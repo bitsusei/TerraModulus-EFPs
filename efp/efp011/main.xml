@@ -14,13 +14,20 @@
 					its proposal would be held <b>Provisional</b>.
 				</p>
 				<p>
-					In Alpha Stage, versions are under the theme of "Basis of Basics", with the major version zero.
+					In Alpha Stage, it iterates in two periods, named Preliminary Alpha and Demonstrative Alpha,
+					where the latter follows the former.
+					Preliminary Alpha is under the theme of "Basis of Basics" while Demonstrative Alpha presents
+					releases of a special series of demonstrations produced during the Beta Stage.
 					During this Stage, no storage systems and customizations would be implemented, but rather
-					demonstrations of basic mechanisms of Orryx. This is unlike demo testing.
+					demonstrations of basic mechanisms of Orryx. However, this is unlike demo testing.
+					All versions iterate incrementally, but in two ways:
+					for the main iteration, a unified versioning form is used to align with the main versioning system,
+					in the form "0.0.x", where only minor version number iterates continuously and others are kept zero;
+					either period iterates separately from one with a single digit.
 				</p>
 			</content>
 		</section>
-		<section title="Version Schedules">
+		<section title="Version Iterations">
 			<content>
 				<p>
 					All versions are incremented only on the minor version in the Primary Version, starting from
@@ -340,18 +347,312 @@
 			</section>
 			<section title="v0.0.2: Graphics">
 				<content>
-					<p></p>
+					<p>
+						A lot of work has been done for this version, significantly larger than the previous version.
+						More trials of features have also been done for this, so a lot of content is done here.
+						Although this version is said to focus on graphics, likely all aspects have been involved.
+						Basically, the evolution of graphics system in TerraModulus seems to be obvious.
+					</p>
+					<p>
+						There is now the basic system of menus and interactive graphical user interface (GUI).
+						For this, most work is related to this system and the outline has been thoughtful.
+					</p>
+					<p>
+						For Gameplay World Rendering (GWR), mostly it is just additional features being implemented.
+						Mainly they include shadow rendering and camera spacing culling and filtering.
+						The former adds details of rendering and the latter improves performance significantly,
+						especially when the world becomes larger, it is necessary to filter out objects in rendering.
+					</p>
 				</content>
-			</section>
-			<section title="v0.0.3: Mechanics">
-				<content>
-					<p></p>
-				</content>
-			</section>
-			<section title="v0.0.4: Genetics">
-				<content>
-					<p></p>
-				</content>
+				<section title="Additional Main Screen Functions">
+					<content>
+						<p>
+							Axis helpers added.
+							Axis ones work good but practically too thin, so most likely triangles may still be needed.
+							And, the floor one is not rendered well, but it would be too complicated to be fixed
+							in this version as it is difficult to be debugged by simple trials.
+							Besides, the effect of these helpers seems to be weaker than what originally expected.
+						</p>
+					</content>
+				</section>
+				<section title="New Menu System">
+					<content>
+						<p>
+							The original GMS has been greatly refactored into
+							the new Abstract Graphical Interface Model (AGIM) System,
+							although actual implementations have been shifted from the original planning for
+							real adaptions and parts that were not considered beforehand.
+							Actual planned ASD implementations are still not completed,
+							only basic layout computations with large replanning are done.
+							Style injections are still not made, which could be quite complicated to do at this stage.
+							Due to this, transformations are also moved from Ferricia to Kryon,
+							fully managed by layout computation sessions;
+							this includes <code>PrimModelTransform</code> like <code>SmartScaling</code>,
+							that only <code>GeneralTransform</code> is left;
+							those transforms became features in the new layout system.
+						</p>
+						<p>
+							The original plan to Abstract Style Description (ASD) is to use <code>AsdIntData</code>
+							to interpret intermediate representation data from binary data loaded from Ferricia,
+							but at the moment there would be no yet a binary format of ASD.
+							There was also a plan to use <code>AsdProcessor</code> to scan through AGIMO Tree and
+							generate preset styles for each Layout configurations in actual usages of instances.
+							Eventually, since the implementations for Layout are still incomplete,
+							actual concepts of ASD cannot be adapted into the current structures well.
+						</p>
+					</content>
+				</section>
+				<section title="Collision Detection">
+					<content>
+						<p>
+							The previous usage of <code>ByAddress</code> was incorrect such that the actual values of
+							<code>dSpaceID</code> (or <code>dGeomID</code>) are already unique per se,
+							so now <code>ByAddress&lt;Box&gt;</code> is skipped for the <code>HashSet</code>.
+							So, the only usage of <code>ByAddress</code> in <code>OdeCollisionManager</code> is deleted,
+							and thereafter <code>ByAddress</code> seems to be not really useful for now.
+						</p>
+						<p>
+							There was a collision handling issue, but fortunately it is noted in ODE's Manual for
+							<a href="https://ode.org/wiki/index.php/Manual#The_Solution">the solution</a>.
+							The solution is that at least the flag <code>dContactApprox1</code> should be enabled
+							to prevent conflicting contact geometries from happening.
+						</p>
+					</content>
+				</section>
+				<section title="Object Culling and Filtering">
+					<content>
+						<p>
+							possibly later should find a way to optimize structure of octree to further optimize collision detection
+						</p>
+						<p>
+							For a trial of the filtering feature by region using the collision detector algorithm
+							from the physics library, a special handle <code>RegionFiltererHandle</code> for
+							intermediate states and a specialized <code>region_collision_callback</code> function
+							is completed for filtering functionality.
+							To return filtering results, a wrapper <code>OdeGeomId</code> of <code>dGeomID</code>
+							is implemented and this struct is an exchanging state between the filtering functions.
+							Eventually it turned out that using physics library's collision detection algorithm
+							is far more inefficient and actually an overkill just for collecting range of objects.
+						</p>
+					</content>
+				</section>
+				<section title="Minor Graphical Improvements">
+					<content>
+						<p>
+							Basic antialiasing is implemented via Multi-Sampling Anti-Aliasing (MSAA) with SDL,
+							with 4 subsamples per sample and a single buffer.
+							Most likely in production this may be sufficient.
+						</p>
+					</content>
+				</section>
+				<section title="Enhanced Camera Space Model">
+					<content>
+						<p>
+							A trial of using a geometry of parallelepiped was done,
+							but eventually this slows down collision checking significantly;
+							even using AABB of the camera space occupies the most proportion of CPU time per frame.
+							The original trial was to use <code>math::CameraSpace</code> (in Ferricia),
+							as there are numeral vector computations that are less performant in Kotlin,
+							still inefficient for calculations in a frame
+							(intersection testing with <code>intersectCameraSpace</code>).
+							For construction of <code>math::CameraSpace</code>, parameters are fetched from
+							<code>Camera3d</code> via <code>getCameraSpace</code> in Ferricia,
+							but likely actually <code>math::CameraSpace</code> can be directly returned
+							without being separated into two JNI functions.
+						</p>
+						<p>
+							In <code>math::CameraSpace</code>, intersection test (<code>CameraSpace::intersects</code>)
+							is performed using Separating Axis Theorem (SAT), but even with this efficient algorithm,
+							computational cost is still high.
+							The parallelepiped computed manually is the true camera space, as a skewed cuboid space,
+							so intersection detection is little more complex than simple AABB-to-AABB algorithms.
+						</p>
+						<p>
+							Fog is also implemented, for displaying boundaries and hiding distance objects
+							from z planes of the camera space.
+							However, the effect seems not too good,
+							as the perspective is unclear to determine positions of environment objects.
+							The current algorithm to compute distance for fog is by thresholds for each part:
+							<math xmlns="http://www.w3.org/1998/Math/MathML"><mtable>
+								<mtr>
+									<mtd style="text-align: right; text-align: -webkit-right; text-align: -moz-right">
+										<mtext>mid</mtext>
+									</mtd>
+									<mtd><mo>=</mo></mtd>
+									<mtd style="text-align: left; text-align: -webkit-left; text-align: -moz-left">
+										<mfrac><mrow><mn>10</mn><mo>+</mo><mn>3</mn></mrow><mn>2</mn></mfrac>
+									</mtd>
+								</mtr>
+								<mtr>
+									<mtd style="text-align: right; text-align: -webkit-right; text-align: -moz-right">
+										<mtext>near</mtext>
+									</mtd>
+									<mtd><mo>=</mo></mtd>
+									<mtd style="text-align: left; text-align: -webkit-left; text-align: -moz-left">
+										<mfrac>
+											<mrow>
+												<mn>3</mn><mo>&#xd7;</mo><mtext>threshold</mtext>
+												<mo>+</mo><mtext>mid</mtext><mo>-</mo><mn>3</mn>
+											</mrow>
+											<mrow><mtext>mid</mtext></mrow>
+										</mfrac>
+									</mtd>
+								</mtr>
+								<mtr>
+									<mtd style="text-align: right; text-align: -webkit-right; text-align: -moz-right">
+										<mtext>far</mtext>
+									</mtd>
+									<mtd><mo>=</mo></mtd>
+									<mtd style="text-align: left; text-align: -webkit-left; text-align: -moz-left">
+										<mfrac>
+											<mrow>
+												<mn>10</mn><mo>&#xd7;</mo><mtext>threshold</mtext>
+												<mo>+</mo><mtext>mid</mtext><mo>-</mo><mn>10</mn>
+											</mrow>
+											<mrow><mtext>mid</mtext></mrow>
+										</mfrac>
+									</mtd>
+								</mtr>
+							</mtable></math>
+							Please note that this is practically calculated in <code>Double</code>.
+							Also, the thresholds for now is calculated from 0.75 (for "threshold" in the formula)
+							for each direction from the camera center,
+							then transformed to thresholds with the clipping space,
+							with 0 as the center of clipping space.
+							Top ceiling distance and bottom floor distance of camera and clipping space are
+							3 units and 10 units respectively for now.
+						</p>
+						<p>
+							Since the near plane and far plane are no longer infinite and a definite set of parameters
+							for the camera space is required,
+							the projection matrix can no longer be precomputed and thus the type has become
+							<code>Option&lt;Mat4&gt;</code>, with <code>Camera3d::compute_ortho_proj_mat</code>.
+						</p>
+					</content>
+				</section>
+				<section title="Shadow Rendering">
+					<content>
+						<p>
+							Now GWR always renders shadows (built into shaders).
+							Since those objects are always rendered with shadows (depth map),
+							the related code has also been changed to adapt this, becoming more specific,
+							but this should have been refactored again when doing abstraction in the future.
+						</p>
+						<p>
+							Although CSM is referred, no cascading levels would be implemented in TerraModulus.
+						</p>
+						<p>
+							Light Space (<code>LightSpace</code>) is implemented as an intermediate state of
+							a view space/range used in CSM; those per se are OBBs,
+							but currently AABBs are computed from those OBBs to improve computational efficient
+							while processing in Kryon.
+							In <code>LightSpace::new</code>, the algorithm from Learn OpenGL is adapted,
+							but for object filtering, an AABB must be calculated from the OBB,
+							to be returned back to Kryon.
+						</p>
+						<p>
+							At the moment, the light caster for the Light Space is calculated by the direction of
+							<code>(0, -1, 1)</code>, the same as the one for the general lighting but not normalized.
+						</p>
+						<p>
+							For building the camera space, there has been a mistake since the previous version,
+							that it should not be simply tilted but skewed to match the principal logics.
+						</p>
+						<p>
+							<code>GeoProgram::uniform_simple</code> is also implemented to support rendering geometries
+							in depth maps (when linked as a framebuffer).
+							Also, due to this, <code>uniform</code> function is no longer included in trait
+							<code>GwrProgram</code> but has become individually implemented functions.
+							As shadow rendering is implemented in the shader program,
+							there are a lot more uniform values for <code>GwrGeoProgram</code>,
+							especially for fog rendering.
+						</p>
+						<p>
+							Practically, shadow rendering should be optional as it is not actually an important feature
+							in TerraModulus.
+							Besides, shadowing rendering would behave better if ray tracing is possible,
+							so it may be better if shadow rendering is disabled by default,
+							and probably only simple oval shadows beneath object are needed for visual quality.
+						</p>
+					</content>
+				</section>
+				<section title="Rendering Backend">
+					<content>
+						<p>
+							<code>rendering3d::RenderPrimitive</code> is also renamed to <code>Render3dPrimitive</code>
+							to prevent naming conflict with <code>rendering::RenderPrimitive</code>,
+							so that <code>Render3dPrimitive</code> is no longer hidden within
+							<code>DrawableWorldObj</code>.
+							Then, <code>Render3dPrimitive</code> is solely owned in Kryon,
+							and <code>DrawableWorldObj</code> holds reference to <code>dyn Render3dPrimitive</code>
+							instead of an owned boxed instance.
+							<code>Render3DEfx</code> is implemented for specialized effect,
+							and extra rendering attributes apply on the <code>Render3dPrimitive</code> for
+							the <code>DrawableWorldObj</code> instance associated.
+						</p>
+						<p>
+							<code>Render3dPrimitive</code> also becomes immutable such that no functions like
+							<code>set_pos_f32</code> and <code>set_pos_f64</code> would be implemented.
+							Then, it should be safe enough that even instances of <code>DrawableWorldObj</code> refer
+							<code>Render3dPrimitive</code> immutably.
+						</p>
+						<p>
+							For <code>SimpleMesh3dGeom</code>, it is still a geometry,
+							but with multiple triangles for one simple shape, computed via the helper library,
+							<code>csgrs</code>'s <code>Mesh</code>.
+							Nevertheless, integration with mesh computation should be improved;
+							besides, it is less likely that TerraModulus actually uses this kind of shapes
+							other than just cuboids.
+						</p>
+						<p>
+							Also, there should be a better API to support uniform values and vertex attributes,
+							without being too raw.
+						</p>
+						<p>
+							For now, <code>Render3DEfx</code> only supports a simple monochrome attribute,
+							as a <code>enum</code> of <code>Color</code>, but this only applies on geometries for now.
+							Then, implementations of <code>Render3dPrimitive</code> exclude the rendering effects
+							(<code>Color</code>) and now include only renderer objects associated with
+							the handle owned in Kryon.
+							Practically, each surface of a geometry may be rendered with a texture or
+							special color effects, including monochrome solid colors and transparency-related effects.
+							Most likely there should be a good structure to support both these effects with
+							a simpler interface without having to use traits like
+							<code>Geom</code> and <code>Mesh</code> (as well as shaders),
+							that are basically still not used right now.
+						</p>
+						<p>
+							Due to implementation of axis helpers, several geometries are also added to GWR API,
+							including lines and quads in 3D forms.
+							However in reality, most likely only quads and arbitrary meshes formed by triangles
+							would be used; lines are likely not useful to be rendered due to various potential factors,
+							but quads that enhance rendering of the line geometries.
+							This is demonstrated by rendering of the axes, where the lines are too thin to be seen.
+							Besides, certain common geometries may still be constructed via specialized functions
+							for the geometries made of meshes.
+							This can allow using Ferricia for certain basic geometries that are difficult to be
+							simply represented by triangles,
+							while reducing complexities of mesh computations on the Kryon side.
+						</p>
+						<p>
+							Originally, each Void Geom uses a single owned instance of Vertex Array Object (VAO)
+							created each time a Void Geom is created.
+							It has been changed to reuse the same VAO since the underlying model is the same for
+							all Environment Void Geoms, also separating coloring (this would be textures in general),
+							and thus only a single model instance of VAO is needed for each type of Void Geom.
+							Then, it is possible to offload the main world generation process to a parallel thread,
+							to display progress on screen, by only creating the graphical models
+							(<code>Render3dPrimitive</code>) on the main thread beforehand, while reducing memory usage.
+							This is done by separating ownership for <code>Render3dPrimitive</code>:
+							completely manage ownership in Kryon, use reference pointers to
+							<code>Render3dPrimitive</code> when creating <code>DrawableWorldObj</code>
+							(originally <code>Render3dPrimitive</code> was hidden, and Kryon only saw
+							<code>DrawableWorldObj</code> without touching the model structs).
+							Therefore, in Kryon, <code>WorldObjDrawable</code> became a final class with
+							a new sealed class named <code>WorldObjGeom</code> for the models.
+						</p>
+					</content>
+				</section>
 			</section>
 		</section>
 		<section title="See also">
