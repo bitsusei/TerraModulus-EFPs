@@ -375,6 +375,170 @@
 						</p>
 					</content>
 				</section>
+				<section title="Implementation of Multimodel User Interface (MUI)">
+					<content>
+						<p>
+							HUI Manager (<code>HuiManager</code>) is still an unimplemented stub,
+							but this may be unnecessary that likely a more general interface
+							should be implemented instead.
+							Therefore, likely a device manager may be better than
+							using a specialized interface for a scope.
+						</p>
+						<p>
+							User Interface Devices (UIDs) are currently only abstractized in Kryon
+							but not yet in Ferricia, so <code>Device</code> class right now may still be a stub.
+							Besides the unimplemented <code>GamepadDevice</code>, other implementations including
+							<code>KeyboardDevice</code> and <code>MouseDevice</code> are still incomplete.
+							Events of devices normally should be translated from MUI Events,
+							but currently events for keyboards and mouses have not been ported
+							(<code>sdl3</code> crate has not been updated by the time it was done),
+							so default devices (<code>mouseDevice</code> and <code>keyboardDevice</code>)
+							are used for now.
+							When those are implemented, device management shall be done in UID Manager.
+						</p>
+						<p>
+							Since MUI Manager (<code>MuiManager</code>) is implemented according to
+							the new architecture model of MUI,
+							functions more related to SDL and windowing have been moved to MUI Manager from GUI Manager,
+							with parts related to graphics and rendering kept in GUI Manager.
+							Maybe the interface related to canvas and rendering could be separated
+							from Window for clearer responsibility of GUI Manager.
+						</p>
+						<p>
+							For the TerraModulus instance (as <code>core</code>), it is also questionable
+							how it should be passed through other underlying managers to control specific parts
+							outside this MUI model, like the World instance,
+							itself stored outside MUI, currently within the TerraModulus class.
+							The main loop now oversees MUI Manager, and frequency is fully managed by SDL.
+						</p>
+						<p>
+							Initial window size by plan should be derived from launching argument with a default sizing,
+							but currently only a default sizing as constants is applied in MUI Manager.
+						</p>
+						<p>
+							Also, perhaps it may be good to review whether it is needed to redefine the meaning of MUI
+							to adapt the intentional concepts well to this model.
+						</p>
+					</content>
+					<section title="Input System">
+						<content>
+							<p>
+								Most parts of the original Input System (<code>input.InputSystem</code>)
+								have been moved to other places, like lists of keys have been placed in Input Handlers.
+								The way to handle Input Predicate likely still have to be changed significantly
+								for ease of usage.
+								It is still questionable where to put the class of Input Events and whether
+								it is good to generalize the Predicate classes for each input type.
+							</p>
+							<p>
+								There is also an implemented stub of <code>GamepadInputHandler</code>,
+								like mouse and keyboard, but it is possible to implement a general interface for
+								uncategorized inputs.
+								Therefore, generally speaking, at this stage, those Input Handler classes
+								are more likely intended to be used outside AGIM System,
+								though still there is not a single usage that could be known right now
+								(even Gameplay Screen should be using scoped Input States by Context States).
+							</p>
+							<p>
+								Input Handlers in the current structures tend to act like functional interfaces
+								over input devices, so likely Input States should map better to those Input Handlers
+								for adaptions of processing.
+								Even at some point, it may not be really idiomatic or convenient to use those Predicates
+								in AGIMOs, possibly in general usage, too.
+								This also means that each type of Input Handlers and Input States should specialize
+								their condition processing, including when in most cases,
+								inputs are checked against only via hotkey mappings in fully functioning production.
+								This is utterly important because there are not only buttons or boolean keys
+								in all input types, it would be rather troublesome to implement such patterns.
+							</p>
+							<p>
+								Even it is questionable whether it is good to categorize KUI under MUI
+								when most other categories are purely output.
+								Currently, all input mechanisms are categorized under KUI,
+								via a KUI Manager (<code>KuiManager</code>),
+								with UIDs managed by a UID Manager (<code>UidManager</code>).
+							</p>
+							<p>
+								Virtual Keyboard (<code>VirtualKeyboard</code>) currently is an unimplemented stub,
+								but it would be essential when gamepad supported is implemented.
+								Besides, it could also be used even when gamepad is not available,
+								acting like a drop-in replacement of an usual on-screen keyboard
+								in desktop operating systems.
+							</p>
+						</content>
+						<section title="Input States">
+							<content>
+								<p>
+									Input handling in AGIM scope shall be managed by Input Global States
+									(<code>InputGlobalStates</code>), Input Context States (<code>InputCtxStates</code>) and
+									Input States (<code>InputState</code>),
+									also by their respective subclasses and implementations.
+									Context Range (<code>CtxRange</code>) in Input Context States would be the only usage
+									of <code>RectRange</code>,
+									and one of the rare usages of <code>AsdHandle.observeRect</code>.
+								</p>
+								<p>
+									For relationships between those managers,
+									Input Context States are the ones specifically instantiated by AGIMOs
+									(instantiation of <code>InputCtxStates</code> requires an <code>AsdHandle</code>) and
+									act like handles to the Global States for a particular input type.
+									Each instance of the Context States holds own listeners
+									(<code>InputCtxStates.listeners</code>) registered to the Global States
+									(via <code>InputCtxStates.globalStates</code>), where those listeners are only managed
+									via Context States but not directly on Global States externally.
+									Input States are the instances of data records for a specific event of a input type,
+									transferred and used only during listener callbacks, while Input State Keys
+									(<code>K</code> type of <code>InputState</code> and relevant classes) act as keys for
+									listener triggers (<code>InputState.Trigger</code>), to be determined what states
+									to trigger such listeners (<code>InputState.Listener</code>).
+								</p>
+								<p>
+									It is yet undefined when Input Context States shall be instantiated,
+									so when <code>CtxRange</code> is instantiated,
+									for most cases likely <code>AsdHandle.rect</code> is still not uninitialized.
+								</p>
+								<p>
+									Registered listeners are restricted only to the scope of the Context States,
+									like <code>CtxRange</code>, those should monitor only the context intended to be on.
+								</p>
+								<p>
+									Input States Handle (<code>InputStatesHandle</code>) acts as a single unified handle
+									to hold all instances of Input Global States for each type.
+								</p>
+								<p>
+									Implementations of those abstract classes act like typed simple interfaces,
+									with specific associated helpers.
+									Global States like <code>MouseGlobalStates</code> barely translate events from
+									Input Handlers to respective implementations of Input States and Keys.
+									Basically, all useful variants of Mouse States have been implemented,
+									including movement, buttons and wheels, but Triggers and Keys may still be improved,
+									like whether it is necessary to use Keys to replace State checking lambda.
+								</p>
+							</content>
+						</section>
+						<section title="Mouse Events">
+							<content>
+								<p>
+									Basic handling of some mouse events is done, including button down and releasing,
+									via <code>MouseInputHandler</code> (not actually used in AGIM System),
+									<code>MouseState</code>, <code>MouseGlobalStates</code> and
+									<code>MouseCtxStates</code>.
+									Corresponding parts for keyboard have not yet been handled for now.
+								</p>
+								<p>
+									For mouse events in AGIM System, currently mouse positions are handled by
+									fetching the exact position in that frame directly from SDL
+									(via <code>getMousePos</code>) instead of using the latest known positions
+									from event piping.
+									Although the debug tracking layer shows both for comparison,
+									to better know which would be better, obviously one advances the other.
+									Therefore, it may be also be a key to determine whether
+									there is actual so-called "high precision mouse handling".
+								</p>
+							</content>
+						</section>
+					</section>
+				</section>
 				<section title="New Menu System">
 					<content>
 						<p>
@@ -392,6 +556,10 @@
 							those transforms became features in the new layout system.
 						</p>
 						<p>
+							In the current implementation of AGIM System,
+							there are more clearer roles for each AGIMO and any corresponding managing entity.
+						</p>
+						<p>
 							The original plan to Abstract Style Description (ASD) is to use <code>AsdIntData</code>
 							to interpret intermediate representation data from binary data loaded from Ferricia,
 							but at the moment there would be no yet a binary format of ASD.
@@ -401,28 +569,140 @@
 							actual concepts of ASD cannot be adapted into the current structures well.
 						</p>
 					</content>
+					<section title="Events">
+						<content>
+							<p>
+								Now AGIM Events are actually used, though still minimally,
+								mainly for <code>Close</code> and <code>Update</code>.
+								There was a thought to also use AGIM Events for input events,
+								but it turned out that those should actually be separated, for different scopes.
+							</p>
+							<p>
+								There is yet no actual definition of Bubbling Events.
+								Its original plan is to use with other UI events such as input events,
+								but its actual usage is still unknown for now.
+								Generic Events are also in this state.
+							</p>
+							<p>
+								It is still unsure that whether there is the need for <code>Init</code> events,
+								but the initialization blocks in AGIMOs are already acting as AGIMO initializations.
+							</p>
+						</content>
+					</section>
 				</section>
-				<section title="Collision Detection">
+				<section title="Gameplay World Mechanisms">
 					<content>
 						<p>
-							The previous usage of <code>ByAddress</code> was incorrect such that the actual values of
-							<code>dSpaceID</code> (or <code>dGeomID</code>) are already unique per se,
-							so now <code>ByAddress&lt;Box&gt;</code> is skipped for the <code>HashSet</code>.
-							So, the only usage of <code>ByAddress</code> in <code>OdeCollisionManager</code> is deleted,
-							and thereafter <code>ByAddress</code> seems to be not really useful for now.
+							The use of kinematic bodies here remain uncertain.
+							The point to use kinematic bodies is to let them react with others by collisions
+							but make those bodies themselves rigid and unaffected by physics including collisions.
+							If clouds are to be implemented, more likely outside physics.
+							If there are moving environment bodies,
+							it is still a question whether there would be in TerraModulus.
+							However, a testing implementation with optionally kinematic projectiles are still
+							made here (they are not actually acting like projectiles so not named as "projectile",
+							but could be said as projections of spheres).
 						</p>
 						<p>
-							There was a collision handling issue, but fortunately it is noted in ODE's Manual for
-							<a href="https://ode.org/wiki/index.php/Manual#The_Solution">the solution</a>.
-							The solution is that at least the flag <code>dContactApprox1</code> should be enabled
-							to prevent conflicting contact geometries from happening.
+							Currently, all Bodies are updated in each world tick,
+							but if considering that there are unlikely static Bodies and
+							the number would likely be insignificance,
+							there is likely not the need to only update the ones that
+							are deemed to be moved by the physics engine,
+							so likely the actual implementation would tend to update all Bodies
+							or just any movable world objects regardless of
+							whether any of them actually moved during that tick.
+						</p>
+						<p>
+							There is also a new form of main character model as a basic implementation of Compound Body,
+							by just putting more spheres to the same Body.
+							This also lead to formation of character configuration and
+							the first use of <code>setPhyRawGeomPlaceableOffsetPos</code>.
 						</p>
 					</content>
+					<section title="Geometries">
+						<content>
+							<p>
+								<code>newSolePhyGeomBox</code> is just a tentative solution.
+								There should be a better way to create world objects whether with
+								or without an existing space to place into.
+								This is made to adapt the new model to handle physics objects in
+								chunked <code>HashSpace</code> as <code>StaticSpaceSet</code>;
+								the new <code>StaticSpaceSet</code> helped migrated the performance bottleneck
+								presented by numerous objects in a single <code>HashSpace</code>.
+								Chunking spaces can also help AABB collision optimization,
+								from hundreds of milliseconds per tick to just a few milliseconds per tick.
+							</p>
+							<p>
+								Most likely one world should manage only one instance of Static Space Set,
+								for all static geometries in the space.
+								Static Space Set holds the parent Space for all underlying subspaces
+								chunked evenly by <code>CHUNKS_SIZE</code> (32).
+								Upon creation, a new Hash Space is created from the parent
+								for the intermediate parent for this Static Space Set.
+								To synchronize spaces, it also hosts a collection of Spaces being removed
+								as <code>removed_spaces</code> to be updated with Collision Manager,
+								as well as newly created Spaces that should be ignored by Collision Manager.
+							</p>
+							<p>
+								Like <code>ChunkManager</code>, Static Space Set also holds a grid of instances
+								in a <code>HashMap</code> with integral 3D vectors as the keys,
+								so when there are geoms added to chunks that did not exist,
+								these would be created for addition.
+								When all geoms are removed from a chunk and no geom is left in the chunk,
+								it is removed and marked in <code>removed_spaces</code>,
+								then later removed from Collision Manager.
+							</p>
+							<p>
+								Static Space Set can only manage static geoms with location information,
+								so only Placeable ones are supported.
+								Non-Placeable ones must be managed in another method.
+								Also, movable geometries are not appropriate to be managed in this space.
+							</p>
+							<p>
+								This is hard to be said as a good solution,
+								but at least this relieves the significant performance bottleneck
+								with the collision detection algorithm.
+								The point is that the order of the involved objects becomes smaller
+								by this helper structure.
+							</p>
+						</content>
+					</section>
+				</section>
+				<section title="Physics Backend (Ferricia)">
+					<content>
+						<p>
+							There are still some changes to the physics backend, but the changes are minor;
+							mostly these changes were made to adapt the new graphics features better.
+						</p>
+						<p>
+							Exposing ODE wrapper structs from <code>phy::ode</code> module is still
+							a tentative solution before abstraction is actually done.
+						</p>
+					</content>
+					<section title="Collision Detection">
+						<content>
+							<p>
+								The previous usage of <code>ByAddress</code> was incorrect such that the actual values of
+								<code>dSpaceID</code> (or <code>dGeomID</code>) are already unique per se,
+								so now <code>ByAddress&lt;Box&gt;</code> is skipped for the <code>HashSet</code>.
+								So, the only usage of <code>ByAddress</code> in <code>OdeCollisionManager</code> is deleted,
+								and thereafter <code>ByAddress</code> seems to be not really useful for now.
+							</p>
+							<p>
+								There was a collision handling issue, but fortunately it is noted in ODE's Manual for
+								<a href="https://ode.org/wiki/index.php/Manual#The_Solution">the solution</a>.
+								The solution is that at least the flag <code>dContactApprox1</code> should be enabled
+								to prevent conflicting contact geometries from happening.
+							</p>
+						</content>
+					</section>
 				</section>
 				<section title="Object Culling and Filtering">
 					<content>
 						<p>
-							possibly later should find a way to optimize structure of octree to further optimize collision detection
+							Possibly later should find a way to optimize structure of octree
+							to further optimize collision detection.
 						</p>
 						<p>
 							For a trial of the filtering feature by region using the collision detector algorithm
@@ -433,6 +713,13 @@
 							is implemented and this struct is an exchanging state between the filtering functions.
 							Eventually it turned out that using physics library's collision detection algorithm
 							is far more inefficient and actually an overkill just for collecting range of objects.
+						</p>
+						<p>
+							Regional filtering algorithms are implemented in <code>phy::ode</code> module by the structs,
+							and finalized by the mapping functions of <code>filter_phy_raw_geom</code> and
+							<code>filter_phy_geom</code> for mapping filtering results from the lower-level helpers
+							to pure handles (raw pointers to the physics geometries)
+							in <code>u64</code> or <code>ULong</code>.
 						</p>
 					</content>
 				</section>
@@ -530,6 +817,528 @@
 						</p>
 					</content>
 				</section>
+				<section title="Text Rendering">
+					<content>
+						<p>
+							Text rendering is another large feature to implement.
+						</p>
+						<p>
+							Currently only using system font with selective sets of fonts, for common sans-serif fonts,
+							but in production only application-provided fonts would be used
+							without relying on system fonts.
+						</p>
+						<p>
+							During resource initialization, glyphs of commonly used characters would be loaded,
+							but in production this may be quite difficult as user-created contents include
+							unlimited characters.
+							This would be one of the considerations when glyphs here are using MSDF algorithm
+							which is computationally heavier than commonly used algorithms
+							like common rasterization methods.
+						</p>
+						<p>
+							Text Rendering Context handles sizing and attributes,
+							but right now those features are not really implemented.
+							Sizing is only partially implemented that usual dimension restriction and
+							management is still not complete, but layout computation still needs to fetch shaped sizing
+							from Ferricia via <code>fetchTextRenderingContextSize</code>.
+						</p>
+						<p>
+							<code>TextDisplayComponent</code> acts as a simple Component of an application of
+							<code>TextContext</code>, for simple text displaying.
+							It is currently undefined to render <code>TextContext</code> without any text,
+							so this should either error or skip rendering when empty or not initialized.
+							<code>TextDisplayComponent</code> also provides basic sizing information for this Component.
+							Logically, maybe this should be <code>IntrinsicDimensionsProperty</code>,
+							but decimal values are supported only on <code>DimensionsProperty</code>
+							so the latter is now used.
+							Maybe it is better to add an alternative constructor to initialize text at once.
+						</p>
+						<p>
+							Later there should be a better way to specify or inherit text styles without
+							having to specify it each time,
+							though currently those could technically be made into using the same config object
+							by <code>val</code> properties.
+						</p>
+						<p>
+							The specific shaders for text rendering still reuse the vector shader for AGIMO geometries
+							(<code>gms_geo</code>),
+							but the current implementation of fragment shader is still fundamental
+							for basic text rendering.
+							Current abilities barely include rendering text regardless of size and monochrome coloring.
+						</p>
+					</content>
+					<section title="Text Context">
+						<content>
+							<p>
+								Text Context (<code>TextContext</code>) is the responsible entity in high level Kryon
+								as a wrapper of Text Rendering Context (<code>TextRenderingContext</code>),
+								but likely this should be the only direct use case of Text Rendering Context.
+							</p>
+							<p>
+								Yet there is no size constrain (<code>containerSize</code>) applied,
+								so text is always expanded horizontally as much as possible,
+								but actually this should depend on text wrapping.
+								The text processing backend also handles scrolling mechanism,
+								so this class should port more functionalities from the backend.
+							</p>
+							<p>
+								<code>update(ConfigEnv.() -> Unit)</code> is used for modification of attributes
+								of this Context, changes are marked during lambda and applied for each change detected.
+							</p>
+							<p>
+								<code>update(RectangleD)</code> was intended for controlling <code>containerSize</code>
+								and <code>pos</code>.
+								Technically, maximum constrain of sizing would be applied,
+								then layout would be done based on the constraint and final sizing would be computed.
+								Currently, when text is set via <code>setText</code>,
+								<code>size</code> would be set as the final sizing,
+								then layout computation uses this sizing information to compute rectangle
+								to <code>update(RectangleD)</code>.
+								However, right now only <code>pos</code> is used in <code>render</code>,
+								but it is also unlikely dimensions from layout computation would be used
+								when sizing has been fixed in Text Context.
+							</p>
+						</content>
+					</section>
+					<section title="Backend (Ferricia)">
+						<content>
+							<p>
+								In Ferricia, <code>cosmic-text</code> is used for the majority of
+								intermediate features supporting text rendering,
+								but most likely this may not be sufficient for all the functionalities to support.
+								Most text rendering functions are implemented in <code>mui::font</code>,
+								including parts related to font management and glyph processing.
+							</p>
+							<p>
+								System fonts are used only in Alpha Stage, whereas in later versions,
+								only application-provided fonts should be used,
+								so libraries like <code>fontdb</code> would not be used in the future,
+								and it is required to build our own font management system
+								to suit all the needs and supports.
+								<code>cosmic-text</code> is also using them as the font support,
+								so more or less we may replicate the particular logics used
+								when most of their features would not be used.
+							</p>
+							<p>
+								Font Manager (<code>FontManager</code>) manages all font sources
+								available for the program,
+								so right now it is a simple wrapper of <code>cosmic-text</code>'s Font System
+								(<code>FontSystem</code>) along with a field of identifier
+								indicating the automatically selected font from detected system fonts.
+							</p>
+							<p>
+								Practically, only glyphs that are available in the selected locale are preprocessed,
+								but right now, a preset of ASCII enumerated as <code>PRINTABLE_ASCII</code>
+								would be used for this.
+							</p>
+						</content>
+						<section title="Glyph Maps and Atlases">
+							<content>
+								<p>
+									Rectangle packing crates <code>rect_packer</code> and <code>crunch</code>
+									are also used for constructing texture atlases,
+									though currently only text glyphs are using texture atlases.
+									By characteristics of algorithms,
+									<code>rect_packer</code> predominates for its computational efficiency
+									whereas <code>crunch</code> predominates for its memory efficiency.
+									Besides, to iterate tiles of texture atlases,
+									iteration helper crates <code>rect-iter</code> and <code>itertools</code>
+									are also used.
+								</p>
+								<p>
+									There are two Glyph Maps (trait is likely not useful and thus not implemented),
+									named Crunch Glyph Map (<code>CrunchGlyphMap</code>) and
+									Rect Pack Glyph Map (<code>RectPackGlyphMap</code>),
+									using respective rectangle packing algorithm crates.
+									Each Glyph Map stores an atlas (<code>MsdfTexture</code>),
+									a packer processor and a map of items stored in the Glyph Map.
+									There was a trial using <code>GlyphItem</code>,
+									but it ended up that the later-implemented <code>PartialCacheKey</code>
+									would be more useful when fetching glyph data from the font and utility libraries.
+								</p>
+								<list>
+									<li>
+										For <code>crunch</code>,
+										since the algorithm is relatively computationally heavy,
+										items must be packed at once and thus can only be preprocessed for atlases,
+										but memory efficiency can be enhanced for this usage.
+										Crunch Glyph Map must be immutable
+										once the items have been packed and processed.
+									</li>
+									<li>
+										For <code>rect_packer</code>,
+										although actually the main algorithm is <code>Packer</code>,
+										to align the algorithms (extra paddings are incompatible
+										with the current implementation of algorithms),
+										<code>DensePacker</code> must be used.
+										Since the algorithm uses the skyline algorithm,
+										items can be added in real time and no special invocation is needed for packing.
+									</li>
+								</list>
+								<p>
+									The atlas algorithm is commonly to be used by both Glyph Maps,
+									in order to make linear interpolation work as intended,
+									there must at least be two pixels of padding between glyphs in the atlases
+									(as <code>ATLAS_PADDING</code>), so a special struct <code>PaddedRect</code>
+									is used to represent a padded rectangle (<code>out</code>)
+									with an internal rectangle (<code>ctn</code>),
+									both use a custom struct of rectangle (<code>Rect</code>),
+									that is a common representation of area mostly used for glyph tiles.
+								</p>
+								<p>
+									In fact, all glyph tiles are all squares,
+									the packing efficiency should be no difference between
+									using <code>crunch</code> and <code>rect_packer</code>,
+									but both are still used for demonstrative usage.
+									Nevertheless, most likely those atlas structs and functions
+									would be generalized for graphics instead of just being used in text rendering.
+									<code>Rect</code> also acts as an intermediate state being converted
+									from own structs from the algorithm crates by the conventions used,
+									and <code>Rect</code> can be represented as a rectangle
+									for a padded rectangle or an internal rectangle,
+									with conversion functions (<code>compute_out</code> and <code>compute_ctn</code>)
+									provided, aiding usage related to <code>PaddedRect</code>.
+								</p>
+								<p>
+									<code>rect-iter</code> is used to iterate over pixels
+									for each glyph rasterization when being placed onto an atlas,
+									and a specially implemented <code>RectOutlineIter</code> is also used
+									to iterate borders in atlas paddings over the content tiles.
+									Implementation of <code>RectOutlineIter</code> refers to
+									the implementation of <code>rect_iter::RectIter</code>.
+								</p>
+								<p>
+									Both Glyph Maps return <code>Option&lt;GlyphRect&gt;</code> as a fetch result
+									by <code>PartialCacheKey</code> from rendering queues
+									via the <code>get_glyph</code> functions.
+									<code>GlyphRect</code> contains a content tile rectangle (<code>ctn_rect</code>)
+									and a bounding box (<code>bounds</code>; <code>BoundingBox</code> from
+									<code>skrifa</code> reused by <code>cosmic-text</code>).
+									<code>GlyphRect</code>'s data are used as metadata together
+									with a <code>MsdfTexture</code> to render a glyph specified.
+								</p>
+								<p>
+									MSDF Texture (<code>MsdfTexture</code>) is a specific renderer texture
+									being used as an atlas, containing a reference to <code>GLHandle</code>,
+									a bitmap (<code>Bitmap</code> from <code>bymsdfgen-core</code>),
+									and a renderer texture identifier (<code>glow::Texture</code>).
+									There are functions to update the texture's data
+									(uploading to renderer texture in renderer's memory space)
+									fully by its stored (owned) bitmap in (<code>update_full</code>),
+									or partly by the updated portion represented by
+									the given bitmap and offset (<code>update_part</code>).
+									However, actually it is unnecessary to always cache a full bitmap in
+									<code>MsdfTexture</code> while it is only used for uploading (mostly just once),
+									so the bitmap should better be separated from this struct.
+								</p>
+								<p>
+									A Glyph Manager (<code>GlyphManager</code>) manages a Swash Cache
+									(<code>SwashCache</code> from <code>cosmic-text</code>),
+									a Crunch Glyph Map and a Rect Pack Glyph Map, for all the data about glyphs.
+								</p>
+								<list>
+									<li>
+										<code>cosmic-text</code> uses <code>swash</code> for
+										glyph metadata and rasterization.
+										However, the MSDF algorithm is implemented for rasterization here,
+										so glyph metadata would be used while these are widely used
+										in <code>cosmic-text</code> for text rendering functionalities.
+									</li>
+									<li>
+										A Crunch Glyph Map (as <code>pre_glyphs</code> field)
+										stores only preprocessed glyphs handled during initialization of resources.
+									</li>
+									<li>
+										A Rect Pack Glyph Map (as <code>tmp_glyphs</code> field)
+										caches all glyphs requested
+										but not preprocessed (i.e., not in <code>pre_glyphs</code>).
+										Practically, if certain glyphs have not been requested for a while
+										(like a few minutes), such glyphs may be discarded,
+										or only keeping maximally a certain number of recent glyphs.
+									</li>
+									<li>
+										Practically, the atlases managed by the Glyph Maps may be in any sizes,
+										since the numbers of glyphs are undefinite.
+										However, there should be a better way to manage them
+										other than the current implementation.
+										An 1024-by-1024 texture can mostly consist of 30-by-30 squares of tiles,
+										consider each side of a glyph tile being 34 pixels,
+										though actually it is unnecessary to use a packer
+										when all those tiles are squares.
+										If the maximum size of a texture is constrained,
+										multiple atlases for those maps would be required,
+										while it is still questionable whether there is the need to
+										separate two different sets of glyphs.
+									</li>
+									<li>
+										<code>pre_glyphs</code> is created and initialized
+										during initialization of Glyph Manager.
+										The selected font is gotten from Font Manager,
+										and the font's Swash <code>charmap</code> is fetched and iterated
+										by the values in <code>PRINTABLE_ASCII</code> mapped into
+										<code>PartialCacheKey</code> with the given values.
+										Those keys are then used to generate glyph data via
+										<code>GlyphManager::gen_glyph</code> and
+										those glyphs are pushed into <code>pre_glyphs</code>.
+										When all glyphs specified by the list are generated and pushed,
+										<code>pre_glyphs</code> is completed with the <code>pack</code> invocation.
+										It is noticeable that only one font is preprocessed, but practically,
+										this is likely inadequate for production applications
+										when usually multiple fonts are involved,
+										and thus this model may not be a practical solution.
+									</li>
+									<li>
+										<code>render_text</code> is the main function to be invoked
+										from JNI for rendering text, with the given handles,
+										by the context of text content and position.
+										For the context, all relative layout information is stored in
+										<code>TextRenderingContext</code>, but the position is the absolute
+										(in this aspect) anchoring information to be used for rendering.
+										A mutable reference to Font Manager's <code>FontSystem</code> is split into
+										two references using unsafe operations,
+										but controlled and safety is guaranteed.
+										<code>Buffer::render</code> from <code>cosmic-text</code>
+										requires a reference for glyphs,
+										but <code>GlyphRenderer</code> as a temporary holder of relevant data and
+										the managers also requires it for the callbacks to render contents indicated.
+										nevertheless, this complexity could really be avoided while
+										it may still be not practical enough for maintenance,
+										especially when their <code>FontSystem</code> would never be used in production.
+									</li>
+									<li>
+										<code>render_glyph</code> is an intermediate function to be invoked by
+										<code>GlyphRenderer</code> (a simple struct implementing <code>Renderer</code>
+										for <code>cosmic-text</code>'s API) as a callback with the given parameters.
+										Glyph metadata are firstly fetched from <code>Self::get_glyph</code>
+										with the <code>FontSystem</code> and the <code>PartialCacheKey</code>
+										converted from the <code>PhysicalGlyph</code>'s <code>CacheKey</code>,
+										as an atlas, and its associated glyph and tile information
+										(<code>GlyphRect</code>).
+										The actual font size and scaling are found by trials and errors,
+										with the conclusion that the scale of rendered glyph is computed from
+										<code>PhysicalGlyph</code>'s <code>CacheKey</code> (its font size),
+										and the size of the rendered glyph should be computed from
+										the bounding box stored in <code>GlyphRect</code>, found from the font metadata.
+										Computations of coordinates are also concluded by trials and errors
+										as those are really complicated and spread through the holders.
+										Then <code>TextRenderer::render_glyph</code> is invoked to render
+										the actual glyph with the raw data closer to be fed directly to the renderer,
+										with the given and computed values.
+									</li>
+									<li>
+										<code>get_glyph</code> fetches or computes the glyph data by the requested key.
+										It firstly tries to get a preprocessed glyph from <code>pre_glyphs</code>
+										or if there is none, it tries to get a previously computed one
+										from <code>tmp_glyphs</code>;
+										if none exists, it eventually computes one via <code>Self::gen_glyph</code>
+										with the same given parameters,
+										and push the newly computed data to <code>tmp_glyphs</code>,
+										then returns the value.
+										A helper local function <code>get_value</code> is implemented to
+										transform the return values for the common patterns
+										among <code>pre_glyphs</code> and <code>tmp_glyphs</code>.
+										The returned values contain the value of <code>glow::Texture</code>
+										joined in <code>get_glyph</code> with the helper function.
+									</li>
+									<li>
+										<code>gen_glyph</code> is the major function involving MSDF.
+										Glyph outline contour commands are firstly fetched from Swash Cache
+										by the reconverted <code>CacheKey</code> from <code>PartialCacheKey</code>,
+										and translated into <code>Contour</code>s, forming a <code>Shape</code>,
+										for the API of <code>bymsdfgen-core</code>.
+										Then, the <code>Shape</code> is normalized and edges are computed
+										for the <code>Shape</code> via <code>edge_coloring_ink_trap</code>
+										from <code>bymsdfgen-core</code>.
+										MSDF data are generated on the newly created <code>Bitmap</code>
+										with default parameters and given sizing via
+										<code>generate_msdf</code>
+										from <code>bymsdfgen-core</code>.
+										The resultant <code>Bitmap</code> and the metrics of glyph bounds fetched
+										from the font source are returned as a tuple.
+									</li>
+									<li>
+										<i>Notes</i>:
+										<list>
+											<li>
+												using <code>RectOutlineIter</code> to repeat the outermost pixels
+												for each glyph atlas tile in paddings was the idea and plan,
+												but eventually it was realized that it should be better to
+												generate the extruded glyph rasterizations covering the paddings
+												for the sake of interpolation,
+												and thus <code>RectOutlineIter</code> has become unused.
+												The <code>Bitmap</code> created is also in the size of
+												<code>GLYPH_RESOLUTION</code> (32) adding two times
+												<code>ATLAS_PADDING</code> (2)
+												(it should have been 1 but seemingly mistaken as 2;
+												the excessive padding should be unnecessary),
+												so the projection computed with <code>compute_projection</code>
+												takes account the paddings to center the glyph boundaries correctly.
+											</li>
+											<li>
+												The parameters are more or less the default values
+												or commonly recommended values suggested for
+												the original <code>msdfgen</code> library,
+												including edge coloring method, angle threshold,
+												and distance mapping range; others are left as the default values.
+												However, the original library offers an interface
+												to supply a portion of <code>Bitmap</code>,
+												but this crate only accepts a complete <code>Bitmap</code>,
+												which is a kind of small defect,
+												though the function could simply be modified.
+												In fact, the parallelization offered by the crate
+												is kind of unintuitive,
+												while it may be better to queue and compute for each glyph individually
+												instead of per line of continuous pixels.
+											</li>
+											<li>
+												The font is fetched from <code>FontSystem</code>
+												by the information provided from the key,
+												but the data is analyzed from <code>skrifa</code>'s
+												<code>FontRef</code>, for <code>glyph_metrics</code>,
+												since the metrics are usually not stored in other places
+												nor exposed as a public API.
+												Then, the actual glyph bounds given by the font metadata for
+												the specific glyph can be extracted from the metrics
+												to be used for coordinate calculations during actual glyph rendering.
+											</li>
+											<li>
+												There were trials using original C++ library of MSDF,
+												but failed due to incompatibilities between Rust and C++.
+												Fortunately, there are Rust crates written fully in Rust
+												other than just bindings, supporting fully the functionalities.
+												Here, <code>bymsdfgen-core</code> is used for
+												the complete functionalities of MSDF,
+												though its threading is likely not well implemented.
+												It is expected that MSDF should be more effective and efficient
+												than traditional rasterization methodologies.
+											</li>
+										</list>
+									</li>
+								</list>
+								<p>
+									<code>CacheKey</code> (from <code>cosmic-text</code>)
+									is widely used in <code>cosmic-text</code>, especially for glyph data caching.
+									Since MSDF is being used here,
+									several properties listed in <code>CacheKey</code> are unnecessary,
+									and thus a custom <code>PartialCacheKey</code> struct should be used to
+									cache our own glyph data;
+									only three properties are used in <code>PartialCacheKey</code>
+									(as a subset of <code>CacheKey</code>):
+									<code>font_id</code> (<code>fontdb::ID</code>),
+									<code>glyph_id</code> (<code>u16</code>) and
+									<code>font_weight</code> (<code>fontdb::Weight</code>).
+									There are also conversion functions back and forth to <code>CacheKey</code>
+									as a key to be used to interoperate with <code>cosmic-text</code>
+									(<code>to_internal</code> and <code>from_internal</code>),
+									by filling default values for other fields and removing unnecessary fields.
+									There is one thing to notice is that,
+									hinting is often used for usual rasterization of text,
+									but here, it is ignored in the implementation with MSDF,
+									while it is still unknown that whether hinting is still important/relevant or not.
+									On the other hand, to make glyphs adapted to sizes for MSDF
+									to work on parallel computation,
+									a dynamic methodology to scale (offset) glyph contour paths
+									(weight compensation in small sizes) should be necessary,
+									but hinting would still be complicated (dynamic mapping?) for implementation,
+									though likely hinting may not be necessary for the sake of antialiasing.
+								</p>
+								<p>
+									Text Renderer (<code>TextRenderer</code>) is a simple struct holding
+									all necessary data for text rendering.
+									Its construction requires a <code>GLHandle</code> reference,
+									a reference to the <code>GeoProgram</code> and
+									a reference to the <code>TxtProgram</code>,
+									with a <code>SimpleRectGeom</code> and <code>GlyphMesh</code>
+									simply initialized together.
+									There are two functions for rendering two different things:
+								</p>
+								<list>
+									<li>
+										<code>render_rect</code> renders any simple rectangles encountered with text,
+										for effects like underlines and strikethroughs.
+										Though there is currently no application in this version,
+										it is required for interoperation with the <code>cosmic-text</code> API.
+										It invokes <code>draw_text_rect</code> from the given <code>CanvasHandle</code>
+										with the managed <code>rect_geom</code> and <code>geo_program</code>,
+										along with other given parameters like target and color (monochrome).
+										It is noticeable that if the rectangles are not simply monochromic,
+										this function would not be usable.
+									</li>
+									<li>
+										<code>render_glyph</code> renders any glyphs encountered in text.
+										Glyph data and atlas data are provided along with the <code>CanvasHandle</code>,
+										target and color in the parameters.
+										It firstly updates the <code>text_mesh</code> with the atlas and glyph data,
+										then invokes <code>draw_text_glyph</code> from <code>CanvasHandle</code>
+										with the given values.
+									</li>
+								</list>
+								<p>
+									<code>font::SimpleRectGeom</code> and <code>font::GlyphMesh</code>
+									are specialized renderer geometries,
+									variations of <code>rendering::SimpleRectGeom</code> and
+									<code>rendering::SpriteMesh</code> respectively.
+									Both store references of <code>GLHandle</code> to simplify code structure,
+									and each contains a <code>glow::VertexArray</code> for VAO and
+									two <code>glow::Buffer</code>s for VBO and EBO.
+									For now, both support only rectangular shapes,
+									but it should be enough as most likely there are only
+									rectangular geometries and targets;
+									they are quite similar to their original code except that some functions
+									are simplified to be more adaptable into this module.
+								</p>
+								<p>
+									In <code>FontManager::new</code> function, a list of predefined fonts
+									(as <code>FontManage::FAMILIES</code> fixed array)
+									is iterated to select as the font used in this program,
+									for "Noto Sans", "Microsoft Sans Serif", "Liberation Sans",
+									"Source Sans Pro", "DejaVu Sans" and "Arial", matched in order,
+									but only the first match is used.
+									<code>fontdb::Query</code> from <code>cosmic-text</code> is used to help with this,
+									for <code>FontSystem</code>.
+									<code>FontManager::new_attrs</code> function returns a newly created
+									<code>Attrs</code> (from <code>cosmic-text</code>) for Text Context,
+									with only the selected font as an attribute,
+									but this is currently the only used attribute for Text Context.
+								</p>
+								<p>
+									Renaming and reusing certain <code>cosmic-text</code> structs are not really
+									that useful especially when it is not being used later,
+									though the position is quite problematic;
+									it is still useful for resolving naming conflicts.
+								</p>
+								<p>
+									Text Rendering Context (<code>TextRenderingContext</code>) is a data struct
+									holding all relevant information about a specific instance of Text Context,
+									including <code>Attrs</code>, <code>Buffer</code> and <code>Color</code>,
+									for <code>cosmic-text</code>.
+									There are also a helper function and API functions
+									in <code>TextRenderingContext</code>, for:
+								</p>
+								<list>
+									<li>
+										<code>set_text</code> directly sets text content for
+										the Context with the default settings.
+									</li>
+									<li>
+										<code>text_ctx_size</code> (used by <code>GlyphManager::render_text</code>
+										and <code>Self::layout_fetch_size</code>)
+										calculates and returns total dimension of the Context when being rendering,
+										by layout information computed from <code>Buffer</code>.
+									</li>
+									<li>
+										<code>layout_fetch_size</code> acts as an API to get computed content dimensions
+										(kind of intrinsic), for interoperation with AGIM layout computation algorithms.
+									</li>
+								</list>
+								<p>
+									There may be other structs like <code>FontProcessor</code>
+									to process fonts by our own, but reserved for Beta.
+								</p>
+							</content>
+						</section>
+					</section>
+				</section>
 				<section title="Shadow Rendering">
 					<content>
 						<p>
@@ -537,6 +1346,13 @@
 							Since those objects are always rendered with shadows (depth map),
 							the related code has also been changed to adapt this, becoming more specific,
 							but this should have been refactored again when doing abstraction in the future.
+						</p>
+						<p>
+							Partially Cascading Shadow Mapping (CSM) is implemented without cascading,
+							so there is basic shadow rendering, except that the performance is not really optimized.
+							The light space is calculated in Ferricia and returned to Kryon for object filtering.
+							The filtering model used is also an AABB to simplify filtering calculations,
+							but it may be less efficient in filtering, as the actual bounding region is a kind of OBB.
 						</p>
 						<p>
 							Although CSM is referred, no cascading levels would be implemented in TerraModulus.
@@ -560,7 +1376,9 @@
 						</p>
 						<p>
 							<code>GeoProgram::uniform_simple</code> is also implemented to support rendering geometries
-							in depth maps (when linked as a framebuffer).
+							in depth maps (when linked as a framebuffer);
+							in Ferricia, all <code>Render3dPrimitive</code> also handled simple shadow rendering without
+							coloring settings with <code>draw_depth</code> besides original <code>draw</code>.
 							Also, due to this, <code>uniform</code> function is no longer included in trait
 							<code>GwrProgram</code> but has become individually implemented functions.
 							As shadow rendering is implemented in the shader program,
@@ -578,6 +1396,107 @@
 				</section>
 				<section title="Rendering Backend">
 					<content>
+						<p>
+							Most usages with <code>gl</code> has been changed to <code>glow</code>,
+							but still there are specific parts that still require <code>gl</code> to complement
+							as those have not been ported and implemented to <code>glow</code>;
+							this also causes several functions to use reference of <code>WindowHandle</code>
+							(for <code>glow::Context</code>, mostly wrapped by <code>GLHandle</code>)
+							as <code>glow</code> uses instances of a struct to represent a context
+							(for context safety by design).
+							A lot of top-level functions in <code>ogl</code> module are also turned into
+							struct-implemented functions in <code>GLHandle</code>,
+							and also the API is transformed into using the types from <code>glow</code>.
+						</p>
+						<p>
+							Maybe it is still better to modify <code>glow</code> for our use,
+							to avoid the need to use <code>gl</code> crate.
+							Also, for trivial optimizations, <code>gen_buf_objs</code> and
+							<code>gen_vert_arr_objs</code> were using arrays directly with just a single GL invoke,
+							but <code>glow</code> does not provide this access,
+							and thus <code>std::array::from_fn</code> is the only way to work around with the API.
+						</p>
+						<p>
+							The use of depth map is also the first use of framebuffers.
+							The attribute of pixel alignment was also firstly noticed upon searching
+							for relevant attributes, so it was not used before this version,
+							but it is necessary for certain scenarios,
+							it was just lucky enough such scenarios were not encountered.
+						</p>
+						<p>
+							The functions (<code>update_msdf_texture</code> and <code>new_msdf_texture</code>)
+							related to textures for MSDF are also specially treated,
+							with the designated types and attributes used;
+							those also use <code>Bitmap</code> for interoperation with the `font` module.
+						</p>
+						<p>
+							The function (<code>new_sprite_texture</code> but
+							<code>update_sprite_texture</code> is yet not implemented)
+							for sprite textures has also changed into using custom data types like <code>TexSrc</code>.
+							Originally, <code>new_sprite_texture</code> was the code directly inside
+							<code>CanvasHandle::load_image</code>, but later separated,
+							for better handling of image data in <code>load_image</code>.
+						</p>
+						<list>
+							<li>
+								<code>TexSrc</code> is a struct for all relevant data to be parameters
+								for a texture source to be uploaded to the renderer.
+								It was supposed to use a reference slice, but right now, to simplify the interface,
+								a boxed slice is tentatively used.
+								In <code>TexSrc</code>, enum types <code>SrcTexFmt</code> and <code>SrcTexTyp</code>
+								are used to refer the data type used for the slice.
+							</li>
+							<li><code>SrcTexFmt</code> just contains the RGB and RGBA types for enum values.</li>
+							<li>
+								<code>SrcTexTyp</code> contains signed and unsigned value types
+								for source data types as enum values.
+							</li>
+							<li>
+								<code>ItnTexFmt</code> and <code>CmpItnTexFmt</code> are enum types for
+								internal texture data formats to be used in the renderer,
+								uncompressed and compressed formats respectively.
+								However, compressed types are yet not implemented to support due to complexity.
+							</li>
+						</list>
+						<p>
+							<code>VertexAttrVariant</code> yet is the only type that cannot be fully by supported
+							by <code>glow</code> due to the availability of the API at the moment.
+						</p>
+						<p>
+							To support certain platform-dependent features of OpenGL,
+							extra dependencies <code>glutin_wgl_sys</code> (WGL) and <code>glutin_glx_sys</code> (GLX)
+							are specifically added, though those are supposed to be core crates for <code>glutin</code>,
+							which is not used here; these are used with <code>sdl3</code>.
+						</p>
+						<p>
+							WGL and GLX should be handled by <code>ogl::GLExHandle</code> held by <code>GLHandle</code>,
+							but right now only the WGL extension list is fetched.
+							Those detected extensions are stored in <code>GLExHandle::extensions</code>,
+							and they are used by whether specific extensions are included in the set.
+							A use of this is reserved later, <code>WGL_EXT_swap_control_tear</code>
+							and <code>GLX_EXT_swap_control_tear</code> for Adaptive VSync, but not implemented for now.
+						</p>
+						<p>
+							<code>CanvasHandle::draw_gwr_shadow</code> is added, so the original
+							<code>Camera3d::draw</code> function has been renamed to <code>draw_geo</code>,
+							for the new <code>draw_sdw</code> function.
+							<code>Camera3d::draw_geo</code> now also requires a parameter of <code>LightSpace</code>
+							to render shadows along with the geometries.
+							Besides, the new functions <code>draw_text_rect</code> and <code>draw_text_glyph</code>
+							are quite inconsistent in the forms,
+							though these are supposed to be used in the <code>font</code> module.
+							This kind of functions should be better organized for better logics and structures.
+						</p>
+						<p>
+							Implementations of <code>RenderPrimitive</code> also added
+							<code>gl: &amp;'static GLHandle</code> as a field to simplify the code,
+							but it is still inconsistent with some other code.
+							Although <code>GeneralTransform</code> has been implemented to replace all other
+							<code>PrimModelTransform</code>s previously,
+							it is necessary to consider whether there is such a need to use this trait
+							and even whether there should be a better code structure to support interoperation
+							with the AGIM layout model.
+						</p>
 						<p>
 							<code>rendering3d::RenderPrimitive</code> is also renamed to <code>Render3dPrimitive</code>
 							to prevent naming conflict with <code>rendering::RenderPrimitive</code>,
@@ -603,6 +1522,8 @@
 							Nevertheless, integration with mesh computation should be improved;
 							besides, it is less likely that TerraModulus actually uses this kind of shapes
 							other than just cuboids.
+							<code>csgrs</code> has only be used in 3D rendering for now,
+							so its use has also been changed from <code>f32</code> to <code>f64</code>.
 						</p>
 						<p>
 							Also, there should be a better API to support uniform values and vertex attributes,
@@ -653,16 +1574,114 @@
 						</p>
 					</content>
 				</section>
+				<section title="Session Handling">
+					<content>
+						<p>
+							Rendering session handling likely should be better handled:
+							currently simple scissor testing
+							(<code>enableScissor</code> and <code>disableScissor</code>),
+							depth testing (<code>enableDepthTest</code> and <code>disableDepthTest</code>)
+							and shadow rendering setup
+							(<code>startShadowRendering</code> and <code>endShadowRendering</code>)
+							are using scope managing via function callback running in place.
+							Though those implementations are still not perfect, the basic idea of scoping is there.
+							However, the current way requires assumption of correct invocation order,
+							which is quite low level and non-idiomatic.
+						</p>
+						<p>
+							Like, in <code>Camera3d::start_shadow_rendering</code> and
+							<code>Camera3d::end_shadow_rendering</code>, it is assumed that scissoring is used,
+							so scissoring is disabled and re-enabled respectively, but it is not a practical solution.
+						</p>
+						<p>
+							On the other hand, it may still be better to manage and operate object states in Ferricia
+							and avoid too many repeated JNI invocations in each frame,
+							so this kind of session controlling functions may not be necessary,
+							and relevant states are directly processed by just a few predominant JNI functions
+							to process objects and rendering.
+							For example, one may synchronize changes from Kryon to Ferricia and
+							process entirely within Ferricia without any need to repeatedly go through JNI.
+							At the same time, several hot-calling JNI functions require
+							a relatively large set of parameters,
+							like <code>drawGwrObj</code> and <code>drawGwrShadow</code>;
+							if states are internally managed within Ferricia,
+							this kind of JNI invocations can also be avoided.
+						</p>
+					</content>
+				</section>
+				<section title="Miscellaneous Quality">
+					<content>
+						<p>
+							Resilience with hardware device availability.
+							Although it is the simplest to always assume that certain devices upon detected
+							should continue being available during the session of the application program,
+							it would harm UX whenever the assumption breaks, causing abortion of process,
+							interruption of running processes, or even crash of program.
+						</p>
+						<p>
+							<code>nvtt_rs</code> was added as a placeholder remind (in <code>Cargo.toml</code>)
+							of a CUDA crate that can be used in the future in case of specialized computing
+							other than OpenCL (<code>opencl3</code>) for parallelization.
+						</p>
+					</content>
+				</section>
+				<section title="Miscellaneous Utilities">
+					<section title="Vectors">
+						<content>
+							<p>
+								Most vector-related containers in Kryon have been changed into using
+								<code>vector-math</code> library to enhance interoperability and functionalities,
+								so those vectors can be returned and shared widely across modules;
+								though actually boundaries and scopes of modules should be replanned
+								well to better share classes and states.
+							</p>
+							<p>
+								Thus, there are utilities in <code>engine.common.Containers</code>,
+								though maybe those could be better handled,
+								likely by directly updating the library source.
+							</p>
+							<p>
+								<code>gui.gfx.Vector</code> is still reserved while being empty,
+								but most likely vector-related utilities would not be here,
+								and either in <code>util</code> package or directly in the vector library.
+							</p>
+						</content>
+					</section>
+					<section title="Typed Maps">
+						<content>
+							<p>
+								Originally, <code>TypedAnchorMap</code> was made as an implementation
+								for Typed Anchor Dynamic Mapping,
+								but later has been changed to <code>TypedMap</code> due to the usage.
+								The definition of Typed Anchor Dynamic Mapping is that:
+								the keys are unique by instances determined by memory addresses,
+								and those instances do not store values ("anchor");
+								each key defines a type for the value it maps ("typed");
+								the number of available keys for a map varies ("dynamic").
+							</p>
+							<p>
+								In fact, scenarios of usage of Typed Anchor Dynamic Mapping is rare.
+								Although keys of <code>TypedMap</code> are typed and do not store values,
+								they are not necessarily unique by instances.
+								However, it is still possible to implement <code>TypedAnchorMap</code>
+								as a subclass of <code>TypedMap</code>.
+								Besides, usages like preferences and configurations
+								are better implemented as standard classes or separated entries.
+							</p>
+							<p>
+								Here, <code>TypedMap</code> is just a simple implementation or wrapper of Mutable Map,
+								with a type constraint on the value type being controlled by the key type.
+								A class for <code>Key</code> is also implemented for use of this mapping pattern,
+								but the class only implements the basic feature for type constrain.
+							</p>
+							<p>
+								It is expected exact detailed specifications
+								for this kind of maps to be defined in the future.
+							</p>
+						</content>
+					</section>
+				</section>
 			</section>
-		</section>
-		<section title="See also">
-			<content>
-				<list>
-					<li>
-						<a href=""></a>
-					</li>
-				</list>
-			</content>
 		</section>
 	</body>
 </efp>
