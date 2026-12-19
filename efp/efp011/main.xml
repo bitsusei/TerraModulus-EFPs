@@ -363,6 +363,12 @@
 						The former adds details of rendering and the latter improves performance significantly,
 						especially when the world becomes larger, it is necessary to filter out objects in rendering.
 					</p>
+					<p>
+						Please note that in the following content, <i>Alpha</i> most likely refers to the original plan
+						where there were Alpha 3 and/or Alpha 4, so when this is mentioned, likely no longer valid.
+						This is noted because mostly the content was copied directly from a draft;
+						it is possible that other similar scenarios may occur.
+					</p>
 				</content>
 				<section title="Additional Main Screen Functions">
 					<content>
@@ -587,6 +593,1309 @@
 								It is still unsure that whether there is the need for <code>Init</code> events,
 								but the initialization blocks in AGIMOs are already acting as AGIMO initializations.
 							</p>
+						</content>
+					</section>
+					<section title="Layout Computation">
+						<content>
+							<p>
+								For layout computation, this is a great evolution.
+								Layouts are originally considered as a part of ASD, but later when implemented,
+								it is actually difficult to apply layouts in pure ASD.
+								Eventually, layouts become a system besides the AGIMO System.
+							</p>
+							<p>
+								There is no longer <code>ManagedRect</code>,
+								but instead those actual rectangles would only be served as
+								computation results barely for values.
+								Observation for changes turned to the new <code>AsdHandle</code>
+								that is created for each AGIMO.
+							</p>
+							<p>
+								Several Components
+								(including <code>GeomComponent</code>, <code>SpriteComponent</code> and some new ones)
+								also implement intrinsic properties,
+								that those properties are directly provided to their ASD Handles.
+							</p>
+							<p>
+								<code>SingletonLayout</code> supports a lot of layout features including positioning
+								(originally planned with <code>PositioningComponent</code>), alignment and sizing.
+								Thus, a lot of usages with components have been significantly changed
+								to apply these features.
+							</p>
+							<p>
+								<code>SequenceLayout</code> has been actually adapted and used,
+								but there is no yet application of <code>FlexibleBoxLayout</code>,
+								while tables and grids are yet too complicated to work on for now.
+							</p>
+							<p>
+								For <code>BlankComponent</code>, it is possible that for some usages,
+								but <code>null</code> may still be used.
+							</p>
+							<p>
+								For <code>BorderedPane</code>,
+								its main use is to use with <code>OutlineComponent</code> to render borders,
+								but the definition of "borders" in ASD is still uncertain.
+								The current <code>OutlineComponent</code> implementation tend to
+								be more like <code>GraphicsComponent</code>.
+							</p>
+							<p>
+								The current usage for <code>GraphicsComponent</code> is still uncertain.
+								Its original purpose was to indicate a Component class to be graphics-related,
+								but it might not be useful eventually.
+								It is still possible to be changed into abstract class,
+								as a superclass for underlying Components that are with intrinsic dimensions.
+							</p>
+							<p>
+								For <code>BoundsProperty</code> and <code>RectangleProperty</code>,
+								their usages are still unstable,
+								since it seems like nothing is using <code>RectangleProperty</code> while
+								always only <code>BoundsProperty</code> is propagated into computed AGIMO rectangle.
+								On the other hand, those should likely only computed once without reevaluation,
+								due to inconsistencies.
+								Also, in certain scenarios, dimensions may have to be separately computed.
+							</p>
+							<p>
+								For <code>CollapsablePane</code>, there were trials to use it or
+								even a similar implementation of <code>TogglablePane</code>,
+								but the structures are still incompatible with the current model and architectures.
+								Therefore, to better interoperate those features,
+								structures of AGIM System have to be refactored and replanned well.
+							</p>
+							<p>
+								<code>CompositeLayout</code> would be useful in several scenarios for
+								several overlapping sets of Components to be put into the same Container;
+								but maybe the structure could be improved.
+								Like, if it is better to make patterns of Layout more consistent,
+								composition should not be made into a Layout,
+								but in an alternative pattern, maybe as a special proxy.
+							</p>
+							<p>
+								<code>DimensionsProperty</code> is originally not implemented,
+								but due to wide usages of <code>IntrinsicDimensionsProperty</code> with decimal values,
+								there is still the need to implement dimensions in order to interoperate with
+								layout computations that rely on dimensions to compute exact rectangles.
+								Therefore, <code>DimensionsProperty</code> also act as a utility that help getting
+								actual dimensions when the Component only provides actual intrinsic values,
+								via <code>getOrComputeValue</code> and <code>getOrComputeRatio</code>.
+							</p>
+							<p>
+								If properties can be more separated, many Units could become finer and micro,
+								potentially improving performance.
+							</p>
+							<p>
+								If Units in the same Group can share computed properties,
+								theoretically it would improve performance but consistency would remain unknown.
+								Like when one calculates dimensions and the other calculate rectangle(s)
+								depending on the dimensions, one would depend on the other.
+							</p>
+							<p>
+								Sometimes, maybe it is better to process recomputation only when
+								any dependency is updated in actual value rather than any property
+								that may be potentially updated to improve layout updating performance.
+								Like it is possible for parent container that when the child component changed,
+								the container still remained unchanged,
+								that it should not trigger update to its further parent container.
+							</p>
+							<p>
+								There is <code>AnchorAlignmentHelper</code> for universal AGIMO alignment
+								for one rectangle with another rectangle regardless of
+								whether one can be fully contained by the other;
+								actually <code>AlignmentConfig</code> from <code>SingletonLayout</code>
+								should be unified as this pattern, but not yet done.
+								It is still unsure that whether this is enough for all possible use cases of alignment.
+							</p>
+							<p>
+								There are significant changes in Layout (<code>Layout</code>) base abstract class,
+								especially parts related to layout computation.
+							</p>
+							<list>
+								<li>
+									Previously <code>container</code> was private to
+									specify only rectangle computation shall be processed in Layout implementations,
+									but now due to structures of Units, references to ASD Handles of
+									directly relevant AGIMOs are used during layout computation,
+									so properties like <code>container</code> must be accessible within
+									Layout implementations, thus <code>container</code> has been made to protected.
+								</li>
+								<li>
+									Changing from Iterable to Sequence has greatly simplified interface
+									for being dynamic for each iteration, but there should be a contract that
+									this iteration must remain unchanged in the same frame.
+								</li>
+								<li>
+									Observer to container rectangle has also been removed
+									due to the change of computation model, this pattern has been replaced by Units,
+									so <code>layout</code> (renamed to <code>layOut</code>) has been changed to
+									return Computation Groups from just a container rectangle instance,
+									and it is a question whether there is still the need to
+									implement <code>close</code> and <code>clear</code> here.
+								</li>
+								<li>
+									Layout Computation does not actually modify anything,
+									so states in Layout should be safe from modification by layout computation.
+								</li>
+								<li>
+									In fact, during construction and processes before the first tick of a Layout,
+									all required states must have been proceeded without using deferred operation.
+									Deferred operation is applicable to only changes
+									during frames on and after the first tick of the Layout,
+									and must be used especially for operations that
+									may potentially affect any states of Layout.
+									When any deferred operation is found and completed for a frame,
+									the Layout shall be marked as updated so that
+									there may be changed states related to layout computation for this Layout,
+									so certain state changes in undermanaged components
+									should actually trigger recomputation (currently,
+									such convenient interface has not been implemented,
+									but likely could be done via ASD Handle).
+								</li>
+								<li>
+									<code>layOut</code> is made protected and there is
+									another <code>layOutInternal</code> to make sure that
+									it can be and only invoked by Layout Manager.
+									<code>layOut</code> shall not be invoked elsewhere.
+								</li>
+								<li>
+									<code>layOut</code> computes to a Sequence of Groups instead of just a single Group,
+									only just to support Composite Layout,
+									that would consist of more than one Layout and thus multiple Groups.
+								</li>
+								<li>
+									<code>render</code> is the only place where scissor testing is used,
+									but in reality, decimals shall be used and thus likely stencil buffer shall be used,
+									to also support non-rectangle clipping/masking.
+									Also, there is yet no strict rectangle range inheritance
+									and actual rectangle intersection,
+									so if there is really another component not exactly inside its container,
+									it would be rendered as "overflow", which is prohibited in this model.
+								</li>
+								<li>
+									Helper functions <code>componentNullableSequence</code> and
+									<code>componentsSequence</code> can help creating a dynamic iterator to
+									properties of components managed,
+									and <code>ComponentIterable</code> can be fully replaced.
+								</li>
+								<li>
+									Right now, helper classes like <code>ElementList</code>,
+									<code>ElementGroup</code> and <code>Group</code> are still incomplete and
+									there are still troubles when using these helpers,
+									so later those must be better defined for their functions.
+								</li>
+							</list>
+							<p>
+								Layout Computation Units (<code>LayoutComputationUnit</code>) and
+								Layout Computation Groups (<code>LayoutComputationGroup</code>)
+								are the essential elements in the entire layout computation model.
+							</p>
+							<list>
+								<li>
+									Most parameter types are basically builders of maps
+									(it may be better to use <code>buildMap</code>),
+									for the lists of dependencies and resultant properties.
+									However, for certain cases it may be better to use sets of pairs
+									of ASD Handle to Property Key for convenience,
+									since basically, it is relatively rare to use multiple Keys to the same ASD Handle,
+									as well as computation results.
+									It may even be better to use a set of Properties to
+									replace the usage of Property Map as the result.
+								</li>
+								<li>
+									Those classes are not made as data class to
+									make sure those are compared for uniqueness by instance.
+								</li>
+								<li>
+									It is still a question whether Group is necessary.
+									Its original intent was to handle cases when
+									there may be changes to components that the corresponding Units may change,
+									but yet there is no such example to validate against.
+								</li>
+								<li>
+									This is why the lambda to compute Units is named <code>conditions</code>,
+									that to rely on any states to produce corresponding Units.
+								</li>
+							</list>
+							<p>
+								There was an iteration of Layout Handle (<code>LayoutHandle</code>),
+								that was an implementation between <code>ManagedRect</code> and ASD Handle,
+								but certainly abandoned.
+								The current implementation of Layout Handle actually
+								acts more like context than a handle.
+							</p>
+							<list>
+								<li>
+									It is quite illogical for layout computation to rely on Properties
+									that are totally not related to layout,
+									but actually all of those are still ASD Properties,
+									so it is important to categorize such behaviors,
+									like how those should be legal in Layout Handle.
+								</li>
+								<li>
+									<code>Unit</code> in Layout Handle means a Unit of Layout Handle
+									specified by a specific ASD Handle of an AGIMO;
+									those are strictly read-only and intended to be used only during layout computation,
+									so it is likely meaningless to pass Layout Handle to <code>Layout.layOut</code>
+									while it is no difference from just using own ASD Handle.
+								</li>
+								<li>
+									Likely there should be a better name than <code>Unit</code>,
+									to be used avoid repeating naming for Kotlin's own type.
+								</li>
+							</list>
+							<p>
+								Layout Manager (<code>LayoutManager</code>) is the major manager
+								for the entire layout computation model.
+							</p>
+							<list>
+								<li>
+									Currently, <code>AgimoTree</code> is the only implementation of AGIMO Tree Visitor,
+									but certainly general ASD Manager would also have to implement,
+									with different details,
+									especially state equality checking should be significantly different.
+								</li>
+								<li>
+									Each time <code>AgimoTree</code> is refreshed and updated,
+									a brand-new tree is traversed to compare with the previous one;
+									only structural changes and Layouts marked as updated can be detected.
+								</li>
+								<li>
+									<code>InstancedPropertyMap</code> is a helper interface for values indexed
+									by pairs of ASD Handle to Property Key,
+									but it would not be as good as just using a data or value class for the pairs.
+								</li>
+								<li>
+									Further layout processing is done in <code>LayoutStates</code>.
+									All reachable Layouts each frame are computed as <code>LayoutNode</code>
+									with Groups stored in <code>layouts</code> by ASD Handles as keys;
+									all those Groups' dependencies are appended to <code>groupDeps</code>
+									for references to Groups to be indexed by the dependency Key pairs,
+									but this is currently not useful; there are a lot of collections (maps)
+									in <code>LayoutStates</code> because computed Layout results as Properties
+									and relevant metadata have to be cached to optimize computation.
+								</li>
+								<li>
+									The original purpose for <code>addAffectedProp</code> was to list
+									all affected Key pairs from various causes including ones that
+									are results of any removed and updated Units,
+									but its current main usage became only in <code>removeLayout</code>,
+									which could directly be merged (inlined).
+								</li>
+								<li>
+									The first <code>run</code> block is to compute Units that have not be computed from
+									Groups, and find Units to be recomputed according to <code>affectedProps</code>,
+									and the commented out part was to recompute relevant Groups by those Units,
+									so basically currently the result from <code>affectedProps</code> here is unused,
+									even no Group nor Unit is recomputed here for now.
+									Those newly computed Units from Groups are appended to collection to be processed,
+									with relevant metadata appended to corresponding maps.
+									The second <code>run</code> block repeatedly search for affected Units that
+									any dependency Units are marked to be recomputed and append those to be recomputed,
+									until no new Unit is found.
+								</li>
+								<li>
+									Actually, the first <code>run</code> block in <code>compute</code>
+									should be able to be merged into the following while loop,
+									but the main reason why this is separate was that
+									recomputation of Groups was still uncertain of condition;
+									this includes whether the pattern to recompute Groups
+									when any of their Units are marked to be recomputed, is logical in this model;
+									if it is really necessary for the while loop to follow the code pattern
+									in the previous <code>run</code> block,
+									it should have to also (re)compute Groups in the loop, but it was still not done.
+								</li>
+								<li>
+									In the second <code>run</code> block,
+									the usage of <code>affectedProps</code> could actually be localized,
+									so there is really no much use of <code>affectedProps</code>.
+								</li>
+								<li>
+									Layout changes including updated ones are handled in <code>tick</code>,
+									with updated Layouts removed and re-added,
+									so Groups are not recomputed as previously planned,
+									but refetched as brand-new ones.
+								</li>
+								<li>
+									According to the current incomplete implementation, there might be issues,
+									but yet no significant problem is found,
+									so it may be safe for this version, but not later.
+								</li>
+								<li>
+									<code>groupDeps</code> caches Groups with dependency Properties
+									indexed by the Properties, currently not useful;
+									<code>unitDeps</code> caches Units with dependency Properties
+									indexed by the Properties;
+									<code>units</code> caches fetched Units
+									(computed from <code>LayoutComputationGroup.conditions</code>)
+									by computed Groups from <code>layouts</code>;
+									<code>unitGroups</code> is a reversed map of <code>units</code>;
+									<code>results</code> caches results from computed Units directly;
+									<code>depResults</code> caches resolved computed Properties
+									from <code>results</code> indexed by Property Keys;
+									<code>depResultUnits</code> caches Units with result Properties
+									indexed by the Properties, similar to <code>unitDeps</code>;
+									the usage of <code>changedUnits</code>
+									was replaced by <code>LayoutChanges.updated</code>;
+									there are several contracts between those maps, but too trivial to be written.
+								</li>
+								<li>
+									The previous plan to compute Units was to use a forest,
+									like the three commented lines,
+									but later it was found that Kotlin coroutine would be quite useful here,
+									and used for the first time in this codebase;
+									instead, Units are transferred between two workers via two channels.
+									<list>
+										<li>
+											In the first coroutine worker,
+											relationships between all pending to be computed Units are
+											checked and recorded in <code>unitDeps</code> and <code>unitChildren</code>
+											for ascendants and descendants respectively;
+											this processing requires the information about what Properties are computed
+											by those Units from <code>LayoutComputationUnit.results</code>,
+											and stored in <code>unitResults</code>,
+											which was previously planned to be cached in <code>LayoutStates</code>
+											but ended up being not useful;
+											Units that no dependency Units have to be computed in advance
+											are directly transferred to the second worker;
+											while there is still Units not yet sent to the second worker,
+											such Units are sent when their dependency Units have been cleared
+											from the second worker, notified via the channel of computed Units.
+										</li>
+										<li>
+											In the second coroutine worker, mainly only computation of Units
+											sent in the channel queue to compute is processed;
+											the Layout Handle returns a local object specified
+											for the ASD Handle to fetch current computed Property or
+											a Property instance stored in the ASD Handle;
+											results are recorded in <code>results</code> and <code>depResults</code>,
+											while <code>depResultUnits</code> is the only usage here to check for
+											actual conflict; technically, if planned correctly,
+											there should be no need to check
+											whether the same Unit computed more than once.
+										</li>
+									</list>
+								</li>
+								<li>
+									There is something to note about Unit result resolution.
+									At the moment, it is illogical for more than one Unit to compute the same Property,
+									as well as computing a Property to overwrite the one in ASD Handle,
+									so regardless of priority, there is no chance there would be more than one source
+									or instance of Property for each Property in the same context;
+									this model is unlike general ASD handling where priority makes sense.
+								</li>
+								<li>
+									In the last block of <code>compute</code>, for each component in each Layout,
+									its rectangle would be computed as either its Rectangle Property or Bounds Property
+									(right now no Rectangle Property is computed so it would be always Bounds Property);
+									if its rectangle is changed by value, observers are triggered,
+									but observers are rarely used.
+									Also, it would likely be better to use a custom property or delegate to
+									replace usage of uninitialized property that
+									may cause some overhead introduced by exceptions.
+								</li>
+								<li>
+									<code>validateCyclicGraphs</code> planned to search for cyclic relationships
+									formed by dependencies and results, potentially using a forest,
+									but yet still not implemented;
+									however, this would be essential when cyclic relationships
+									(including self-referencing) are undefined and difficult to be debug,
+									especially when user code is possible later.
+								</li>
+								<li>
+									In each tick (by <code>tick</code> method),
+									changes are discovered by <code>AgimoTree.discoverLayoutChanges</code>,
+									and processed by removing relevant Layout Nodes and adding relevant Layout Nodes,
+									then <code>LayoutStates</code> is computed for those changes;
+									the usage of Layout Handle in this method is actually unnecessary,
+									so probably refactoring would remove this part later.
+								</li>
+							</list>
+							<p>
+								There is only a simple implementation of Menu (<code>Menu</code>);
+								event handling is similar to Screen;
+								Component ASD Handle implementation is similar to the one in <code>AbstractPane</code>;
+								there is a Handle that allows adding and removing Menu,
+								working the same as <code>MenuManager.Handle</code>,
+								but there should be more helper functions respecting the role of Menu,
+								like <code>Screen.Handle</code>.
+							</p>
+							<p>
+								Menu Manager (<code>MenuManager</code>) is quite similar to Screen Manager,
+								but simpler and dedicated to Menu;
+								for Menus, new Menus are always on the top,
+								while only specific instances of Menu could be removed
+								with no arbitrary removal possible;
+								therefore, Menus are stored in <code>LinkedHashSet</code>,
+								so that while each Menu element can be mutated independently,
+								ordering and mutation performance could still be retained.
+							</p>
+							<p>
+								There are specific usages of Menus,
+								like context menus, overlay menus, dropdown menus, and so on;
+								general menus that are part of a Screen should be made as Panes instead;
+								a Menu could contain arbitrary content, with no specific style of "frame" enforced,
+								so the content boundaries may not always be the exact boundaries of a Menu,
+								but the boundaries of a Menu should be minimal such that all its content is enclosed;
+								the current implementation of ASD Handle for Menus is still unstable,
+								that is no much difference from the one for Components,
+								but technically it should be significantly different, like the one for Screens.
+							</p>
+							<p>
+								Each <code>Screen</code> includes a Menu Manager on its own for Menus in its own scope,
+								but with a lower level than global level Menus;
+								Handle can only add and remove Menus in the scope of the Screen or in the global level,
+								but likely there should be more helper methods like controlling Screens;
+								however, Menus are always on top of Screens in their scopes,
+								but potentially occasionally in specific scenarios interactions
+								may still be possible with the Screens underneath.
+							</p>
+							<p>
+								Screen Manager (<code>ScreenManager</code>) is responsible for the top manager
+								for AGIM System, to manage all Screens and top-level Menus;
+								Menus are still managed in a Menu Manager,
+								but still exclusively dedicated to this Screen Manager;
+								Screens are stored in <code>ArrayDeque</code>,
+								so that Screens stack on the other in strict order
+								without arbitrary insertion and removal of any Screens;
+								explicitly storing ASD Handles is actually pointless
+								when <code>screens</code> could be directly iterated for ASD Handles;
+								in fact, rectangles would be better managed in Layout Manager,
+								which is responsible for layout computation,
+								instead of Screen Manager or likewise,
+								but Screen Manager is responsible to manage ASD Handles,
+								so it is still quite difficult to say what would be better at this stage;
+								the Handle implementation could operate the Screen stack for additions and removals,
+								as well as managing via Handle of Menu Manager.
+							</p>
+							<list>
+								<li>
+									Technically, maybe it is possible to avoid using <code>observeRect</code>
+									in <code>ScreenAsdHandleImpl</code> but directly update the Properties
+									in the window listener by iterating <code>screens</code>;
+									whether there is still the need to trigger observers is still a question
+									when this model is still indefinite about how and when observers shall be used.
+								</li>
+								<li>
+									Also, there may be logical design incompleteness when there is a need
+									to throw an exception for "unsupported operation",
+									so <code>AsdHandle.rect</code> may have to be refactored better,
+									such that those for Components could still be updated by Layout Manager.
+								</li>
+								<li>
+									MUI Interoperability Interface (II) (<code>MuiIoI</code>) is used as
+									an object of relevant handles and systems for processing Update events,
+									likely this class may be refactored to improve the interface for better structures.
+								</li>
+							</list>
+							<p>
+								Maybe somehow it would be good to refactor Menu and Screen appending functions
+								into using factories to improve the interface, but possibly the complexity may increase.
+							</p>
+							<p>
+								ASD Handles may better be made as factories for constructor parameters to
+								avoid misputting unsuitable instances and overloading or variants of parameters;
+								also, since ASD Handles rely on parent instances without definite relationship,
+								it is impossible to initialize such instances by their own,
+								and ASD Handles cannot be solely used to construct an AGIMO Tree.
+							</p>
+							<p>
+								ASD Handle (<code>AsdHandle</code>) is often used as an identifier to
+								distinguish data associated with an AGIMO from other AGIMOs,
+								but it was designed to store general ASD data about a specific AGIMO,
+								like ASD Properties (as <code>AgimoPropertyMap</code>) and computed rectangle.
+							</p>
+							<list>
+								<li>
+									Currently ASD Handle is only used for ASD-related data and tasks,
+									but it is unsure that whether there would be usage out of this scope to
+									even generalize this class.
+								</li>
+								<li>
+									Subclasses of ASD Handle were planned to handle variations of implementations,
+									but yet there is no handling, even implementations are done in AGIMOs;
+									most likely those classes should instead be sealed and
+									with a reduced visibility for constructors as internal.
+								</li>
+							</list>
+							<p>
+								The original plans for ASD include that there may be
+								ASD Intermediate Representation (IR) being processed from Ferricia and
+								AGIMOs and Layouts rely on those ASD IRs to configure themselves
+								via registered ASD Processors (<code>AsdProcessor</code>);
+								before ASD IRs are implemented, it was planned to directly configure AGIMOs
+								and Layouts via default configurations identified by AGIMO Tree structures
+								set in ASD Processors for those instances;
+								however, this was still not yet done as ASD at this stage is still
+								indefinite and complicated to be implemented without proper planning of structures,
+								especially when the current plans are incomplete about such parts,
+								so classes like <code>AsdProcessor</code>, <code>AsdManager</code> and
+								<code>AsdIr</code> remained unimplemented;
+								classes like <code>MenuStyles</code> and <code>ScreenStyles</code>
+								planned to be stubs of ASD results, but those may be unnecessary
+								if ASDs are directly configured via ASD Processors
+								without intermediate holders other than ASD IRs.
+							</p>
+							<p>
+								Insets (including implementations like <code>InsetsF</code> and <code>InsetsD</code>)
+								class is only used in Absolute mode of Singleton Layout,
+								but mostly insets would usually be used with rectangles for box computations.
+							</p>
+							<p>
+								there are also more utility helpers added to Rectangle classes
+								(including <code>RectangleD</code> and <code>RectangleI</code>), like type conversions,
+								arithmetic operations with Insets and creation of instances
+								by a few parameters that are not the default constructor parameters;
+								to interoperate with interaction algorithms,
+								<code>RectRange</code> has been made to support more utilities to facilitate well,
+								surrounding just a simple <code>Rectangle</code> class.
+							</p>
+							<p>
+								<code>RectStParams</code> class is a helper to calculate transform matrix parameters
+								specifically for scaling and translation,
+								from transition (<code>fromRects</code>) and
+								algorithm for bar scaling (<code>withScale</code>);
+								then, it can be used to apply on <code>GeneralTransform</code>.
+							</p>
+						</content>
+					</section>
+					<section title="Implementations">
+						<content>
+							<p>
+								This sections describes the implementations of AGIMOs in the current application.
+							</p>
+							<p>
+								For <code>GameplayScreen</code>, originally it was quite simple,
+								but now it consists of over a thousand of lines.
+								Originally there is no filtering, only simple sorting is done each time rendering.
+								The original hotkeys except moving keys are then
+								scoped by a condition block with a toggle.
+								For environment objects, simple cubes with three color variants are still used,
+								but this pattern should be changed in the next version to
+								greatly enhance types of objects to test with.
+							</p>
+							<p>
+								Progression monitoring and <code>WorldInitScreen</code> are also implemented;
+								<code>ProgressBar</code> in <code>ResourceLoadingScreen</code> has also been changed
+								into using a unified <code>ScaledBarComponent</code>.
+							</p>
+							<p>
+								Progression in <code>ResourceLoadingScreen</code> has also been changed
+								from linear into quadratic, though still not backed by an actual progress;
+								however in reality, quadratic animation transition would be better than
+								quadratic transform of values,
+								so the method would still have to be changed in production.
+							</p>
+							<p>
+								A new <code>WorldCreateScreen</code> has been inserted after
+								<code>ResourceLoadingScreen</code> to configure world settings before
+								initialization in <code>WorldInitScreen</code>.
+							</p>
+							<p>
+								There is no plan with <code>TitleScreen</code> in Alpha,
+								but certainly it would be implemented in Beta;
+								however, likely <code>WorldInitScreen</code> and <code>GameplayScreen</code>
+								would still be implemented but possibly would only be used in demo framework.
+							</p>
+							<p>
+								Initialization of <code>WorldInitScreen</code> and initialization
+								of <code>GameplayScreen</code> should actually be separated and
+								reorganized from <code>GameplayScreen</code>,
+								for clear responsibilities in different stages;
+								currently, <code>WorldInitScreen</code> is created and added during
+								the actual instantiation of <code>GameplayScreen</code>
+								while the deferred initialization of <code>GameplayScreen</code>
+								is done in the close event of <code>WorldInitScreen</code>;
+								however, objects like agent would become difficult to
+								manage across different stages wisely, so a good strategy would be required.
+							</p>
+							<p>
+								Tentative solution for <code>ChunkManager</code> has been added,
+								a single Octree of Void Geoms by graphical AABBs for each 512 units;
+								however, actual implementation for <code>ChunkManager</code>
+								should include both graphical and physical parts of an object,
+								for extensive usages of chunks.
+							</p>
+							<p>
+								Rendering camera space is determined by <code>setCameraSpace</code>
+								when the depth has been defined by the rendering distance
+								from top level to the bottom level,
+								but the depth in the camera is still not fully aligned to the original plan,
+								that depth should be exactly aligned to the y-axis.
+							</p>
+							<p>
+								A good way to synchronize states and modifications across
+								frontend and backend of World is still difficult;
+								right now, a <code>Ymir</code> builder is passed to backend to
+								receive <code>YmirAgent</code> to instantiate the <code>Ymir</code>,
+								while <code>Ymir</code> is still continuously needed during executing,
+								for instantiation of new projectiles;
+								a queue of <code>WorldCommand</code>s is used to execute on backend from the frontend.
+							</p>
+							<p>
+								The bottom most Layout in <code>GameplayScreen</code> is
+								the <code>GameplayRenderer</code> of the world, then the top-right button,
+								top-left control panel, bottom-right tracking panel, and mouse debug tracking layer.
+							</p>
+							<p>
+								In the top-right panel, the first button is query to values
+								that have already been queried as before,
+								but still only printing to standard output yet without a log directly in application;
+								the second button only resets the velocity of the main Body,
+								there is still yet no reset to position;
+								this is also the first usage of Menu as anonymous object of Column Layout of buttons,
+								but the key event should instead be direct listener to a context state.
+							</p>
+							<p>
+								In the top-left control panel, most of the options are toggles and sliders;
+								the entire panel is made of two Column Layouts in a Row Layout,
+								but for better usage it should be a Grid or Table,
+								just there is yet no implementation for those;
+								"Legacy Hotkeys" is a toggle for the hotkeys that have been scoped by a condition;
+								"Mouse Debug Tracking" is a toggle for the mouse debug tracking layer;
+								certain options are just the replacement for hotkeys, including "Gravity Influence",
+								"Friction Mode" and "Zoom Level",
+								while certain options are interpolation sliders with value mapping,
+								including "Gravity (-y)" and "Friction (Limited mode)";
+								there are as well new options, "Speed Factor" and "Acceleration Factor"
+								to control maximum speed and acceleration factor respectively,
+								with base values changed from a square of pi to pi;
+								other options are tracking toggles, projection options and axis helper toggles;
+								most of these contents are still using the same styles, like all texts are in white,
+								but actually more variations would be better;
+								some of these can be better simplified if old hotkeys are completely removed.
+							</p>
+							<p>
+								<code>update0</code> was nearly the same as the old <code>update</code> function,
+								but it should actually be refactored;
+								somehow maybe some key inputs should be changed into using event listeners.
+							</p>
+							<p>
+								In the bottom-right tracking pane,
+								possibly this is the first instance of dynamic layout updating;
+								the first row is world update ticks per second (TPS) and
+								time used in the last tick expressed in Time Per Tick (TPT).
+							</p>
+							<p>
+								For axis helpers, there are line helpers that are aligned with
+								world axes and the center of main character, but yet too thin;
+								plane one is kind of implemented,
+								but it is currently hard to realize an optional option for plane depth;
+								technically those should be affected by shadows but somehow not,
+								though it is a question whether it should;
+								besides, there should be other means to determine relative locations of
+								other objects to the main character, as those axis helpers may not be useful enough;
+								there is also a minor issue that when helpers are being toggled,
+								the discarded resources are actually not cleaned up,
+								but that would be another issue to tackle later.
+							</p>
+							<p>
+								In the mouse debug tracking layer,
+								there are tracking path lines and coordinates of mouse as a tooltip;
+								directly fetched positions from SDL are painted in orange while data obtained
+								by pointer movement events are painted in green, but by experiment,
+								orange ones are always more accurate than green ones;
+								therefore, by this, movement events should not be used,
+								but it is yet unsure that whether mouse events could be
+								more frequent than screen update frequency;
+								the second row is the real-time position of the main character;
+								the third row is the real-time velocity of the main character;
+								the four row is still not yet done but planned to be the instantaneous force and
+								acceleration exerted on the main character in real time,
+								but its usefulness and feasibility to be implemented are unknown;
+								there should be a way over using reflection,
+								maybe with a class, and certain functions should be more optimized.
+							</p>
+							<p>
+								World (creation) options should actually be separated from GUI classes,
+								but it is currently placed into <code>WorldCreateScreen</code> to
+								simplifty the code in Alpha.
+							</p>
+							<p>
+								There should be separated pipelines for resources in graphics and physics parts,
+								together managed by a unified representative entity in a broad world,
+								which shall later be defined and planned;
+								like a representative should hold a physical model and a grpahical model
+								where both of them are resource holders to underlying resources managed
+								by their own resource managers.
+							</p>
+							<p>
+								The current architecture for <code>Ymir</code> and <code>YmirAgent</code>
+								is quite chaotic as resource management is not well organized;
+								then there would be no need for several <code>wrap</code> and <code>gen</code>
+								functions for each type of entity.
+							</p>
+							<p>
+								Currently there is a separate collection for interactive geoms,
+								but those should be better managed by a dedicated manager
+								without having to use locks outside,
+								and those would better be queued to avoid locking.
+							</p>
+							<p>
+								Technically, it is quite difficult to track progress every bit
+								as a fraction of total progress,
+								but usually it would be by completeness of generation for each chunk;
+								yet, all chunks in a region are generated at once,
+								but it should better be generated on demand;
+								also, world creation should likely be separated from the World class,
+								including the main progress bar, and each chunk would have its own progress.
+							</p>
+							<p>
+								For the original world of random cubes,
+								it is however still unclear of positions and relative locations of
+								objects even when shadows are implemented;
+								it is possible that this configuration may not be suitable in demonstration testing.
+							</p>
+							<p>
+								Technically speaking, it is not that suitable to use Octree for tiles or
+								those entities that are fixed in a location, but for mobile entities;
+								there shall be different strategies used for different situations
+								between mobile and non-mobile objects;
+								also there shall be a good strategy to handle objects
+								that are across chunking boundaries,
+								like using positions of center and reasonably far thresholds to
+								tolerate differentiation imposed by neglect of consideration of extended dimensions
+							</p>
+							<p>
+								The string of FPS should actually be a part of overlay instead of gameplay rendering,
+								but for now just simplified.
+							</p>
+							<p>
+								There would be no much difference for <code>LaunchScreen</code>,
+								though the actual image(s) would be different.
+								The layouts would be different but the visual effects should be similar,
+								except that actual contents and presentation may differ
+								depending on how the logo(s) would be.
+								It is also possible that the logo(s) may be animated,
+								causing the used Components to be different.
+							</p>
+							<p>
+								In <code>ResourceLoadingScreen</code>,
+								currently the progression is a fixed animation
+								without any resources actually be processed,
+								but in fact, it is quite difficult to express staged progressions as
+								simple mathematical correlation when there is an actual progression implemented.
+							</p>
+							<list>
+								<li>
+									It is still, however, possible to use a uniformly chunked blocks to
+									express progression in stages with more detailed progression(s)
+									of the stage in separate bar(s),
+									if information expression accuracy is considered as a priority.
+								</li>
+								<li>
+									The logo for this screen should be the main game logo, maybe the main logo,
+									the project logo or Orryx logo;
+									this logo should be in the same level as the application program logo.
+								</li>
+								<li>
+									The current layout is nearly the simple translation of the previous version,
+									but this should be better adapted to the new layout system,
+									though it is actually quite difficult to center it well
+									while not fixing an overall rectangle.
+								</li>
+								<li>
+									In general, a progress bar may not always be with a given background,
+									but potentially with another set of borders and background, separately managed.
+								</li>
+							</list>
+							<p>
+								<code>TitleScreen</code> is now still not yet implemented but
+								shall be used and implemented in Beta for the main screen with basic functionalities,
+								which shall later be discussed, considering the position of Orryx.
+							</p>
+							<p>
+								<code>WorldCreateScreen</code> currently is quite simple,
+								there are only fixed text and entries of text and options in buttons.
+							</p>
+							<list>
+								<li>
+									Ideally, those buttons should be select dropdown,
+									but currently it is still complex and troublesome to implement,
+									so simple switching buttons are used instead.
+								</li>
+								<li>
+									Such builder-like pattern would be common in such form-like menus,
+									that each option is updated for each entry.
+								</li>
+								<li>
+									Currently, there are only a few limited options,
+									but those are normally not enough to be comprehensive for
+									most features and functionalities;
+									therefore, in the next Alpha, more various options should be available here.
+								</li>
+							</list>
+							<p>
+								<code>WorldInitScreen</code> is probably the first usage of a screen with
+								background processing and progress bar with associated processing tracking.
+							</p>
+							<list>
+								<li>
+									This is still using an older way to create the outlined bar
+									by using a rectangle with the same color as background color,
+									but this approach is quite illogical,
+									and actually <code>BorderedPane</code> should be used if it is usable.
+								</li>
+								<li>
+									Also, it is likely not necessary to encapsulate all contents
+									in a single fixed bounds from (0, 0) to (400, 200)
+									(even <code>SizedPane</code> is used for non-graphics Components),
+									but instead leveraging layout features and functionalities to
+									design a better form that fits the screen;
+									this was done to simply transit from older system to newer system;
+									thus, it is likely not needed to use <code>ObjectFit</code> for
+									the those objects but only the image.
+								</li>
+								<li>
+									If color inheritance is implemented,
+									there is no need for <code>onAlphaChange</code> here to synchronize text color,
+									whose system when completely implemented should also
+									be affected by a unified system of color filtering.
+								</li>
+								<li>
+									It is still hard to say whether there is a better pattern
+									than using <code>World.ProgressBar</code>.
+								</li>
+							</list>
+							<p>
+								Later, input masking should actually be done, but not necessarily in Alpha.
+								Maybe there should be a better pattern than using trigger keys and
+								action callbacks with another condition checking,
+								but certainly the usual <code>{ true }</code>
+								trigger condition could be better simplified;
+								also, the necessity of having trigger conditions is still unknown.
+								Still, most of the cases, it should be more common for one trigger to one reaction only,
+								so using this complex pattern may be unnecessary.
+							</p>
+						</content>
+					</section>
+					<section title="AGIM System">
+						<content>
+							<p>
+								Several classes like <code>AbstractPane</code>, <code>Container</code>,
+								<code>Menu</code>, <code>Screen</code> and <code>ScreenManager</code>
+								have also become more complete than before;
+								<code>MenuManager</code> has also been implemented.
+							</p>
+							<p>
+								AGIMO operation queuing has been more widely used, that queuing became more useful;
+								to prevent concurrent modification,
+								each tick only processes all queued operations in the last tick determined by the size;
+								in order to indicate there is change in layout via operation,
+								operations must be queued by using <code>Layout.operate</code>.
+							</p>
+							<p>
+								Screen Manager and Menu Manager operation queues now use a few parameters to
+								invoke an initialization, but it would be better to consider
+								whether there is more convenient method to simplify this interface.
+							</p>
+							<p>
+								<code>ButtonComponent</code> is just a simple wrapper with
+								<code>MouseCtxStates.listenRectFullClick</code>,
+								that a lot of similar interactive Components would use;
+								however, this <code>ButtonComponent</code> is more like a Pane
+								that can be used flexibly, but a Pane is in fact a Component as well.
+							</p>
+							<p>
+								<code>CheckboxComponent</code> is a specialized interactive Component,
+								but if it can be made into non-Pane,
+								a general abstract class that supports putting drawable contents in private scope,
+								may be better.
+							</p>
+							<p>
+								However, it is still good to consider that whether those Components
+								other than buttons should really use full button click cycle instead of
+								only detecting "just down" events.
+							</p>
+							<p>
+								There are actually several styles of code:
+							</p>
+							<list>
+								<li>
+									The original one is to put configuration object in constructor parameter,
+									and an updating configuration object in a function as parameter.
+								</li>
+								<li>
+									The newer one is using a configuration lambda to shorten the amount of
+									code due to qualification,
+									and an updating lambda on a receiver of the updating environment object.
+								</li>
+								<li>
+									The latter would actually be more convenient and elegant,
+									so likely in the future most of the code would be in this style.
+								</li>
+							</list>
+							<p>
+								For slider value mapping, there are several variations implemented,
+								but only linear and linear exponential are used.
+							</p>
+							<p>
+								Currently, the main usages of <code>GeomComponent</code> are background colors,
+								but to support variant forms of background,
+								it would be better not using fixed-ranged geometries like -1 to 1,
+								but direct mapped from the laid out rectangle;
+								in certain scenarios, most cases the source geometries
+								would be in a fixed dimensions as intrinsic dimensions of graphics.
+							</p>
+							<p>
+								Technically, intrinsic dimensions could be in decimals
+								if images are not directly from bitmaps,
+								so the values should not be limited to unsigned integers, but positive decimals.
+							</p>
+							<p>
+								It is possible to merge <code>GeomComponent</code>
+								into <code>DrawablesComponent</code>,
+								but both serve for different purposes to begin with.
+							</p>
+							<p>
+								<code>SpriteComponent</code> may be renamed to <code>ImageComponent</code>
+								or <code>PictureComponent</code> depending on what would be done;
+								however, the properties between bitmap and vector images would be quite
+								different and may be difficult to be unified here.
+							</p>
+							<p>
+								<code>OutlineCompoennt</code> would actually be useless unless
+								it is used for overlay outlines;
+								otherwise, a better strategy should be used for <code>BorderedPane</code>
+								such that geometries are separately handled surrounding the center content component.
+							</p>
+							<p>
+								The original plan to <code>CanvasComponent</code> is to serve as a general component
+								that any 2D and 3D geometries can be drawn here with a specialized pipeline,
+								but those should actually be separated,
+								and its usage would remain unknown in the near future.
+							</p>
+							<p>
+								It is possible that <code>IntrinsicRatioProperty</code> is actually meaningless,
+								and all should be actual dimension values instead.
+							</p>
+							<p>
+								<code>ScaledBarComponent</code> is made as an open class to support usage of
+								this as a simple bar without being interactive;
+								with the base class, most applications of progress bars could be directly used.
+							</p>
+							<p>
+								Originally there was only <code>SliderComponent</code> with both
+								foreground and background bars implemented at once;
+								but later separated and <code>RectStParams.withScale</code> is implemented to
+								manage scaling.
+							</p>
+							<p>
+								<code>ScrollPane</code> would likely not used nor implemented in Alpha,
+								but there are plans with it, especially that it may be heavily used in Beta
+								while contents are clipped when outside the boundaries of their Components;
+								it is possible that there would be a simple helper to create <code>ScrollPane</code>
+								that would optionally enable scrolling depending on spaces,
+								so that a more universal Container could be used over just <code>SimplePane</code>.
+							</p>
+							<p>
+								The implementation of <code>SequenceLayout</code> became more complete
+								and basically usable,
+								but <code>FlexibleBoxLayout</code> is still not implemented as it is still not yet used;
+								currently, this is the only usage of Layout <code>Element</code>s,
+								but this pattern could still be significantly improve,
+								especially when there may be variations of configurations that
+								may be better constructed in a configuration lambda pattern;
+								currently all usages are with intrinsic information populated,
+								but it is a point to note when working on layout computations,
+								about whether to consider content dimensions on every scenario
+								or how they shall be considered.
+							</p>
+							<list>
+								<li>
+									There are sometimes basic gaps and paddings used with <code>SequenceLayout</code>.
+								</li>
+								<li>
+									It may be better to specialize content directions rather than
+									relying on axial directions every time.
+								</li>
+								<li>
+									It is quite meaningless to declare a unified <i>default</i> configurations
+									for all scenarios, but an optional default configuration for
+									a single instance of <code>SequenceLayout</code>
+									(error if a default is required while not configured instead).
+								</li>
+								<li>
+									In production, properties and features of <code>SequenceLayout</code>
+									could refer to implementation of <code>FlexibleBoxLayout</code>,
+									which shall be more mature and complete.
+								</li>
+								<li>
+									<code>ColumnLayout</code> and <code>RowLayout</code> are mostly similar
+									except that the ways to handle axes are reversed.
+								</li>
+								<li>
+									Technically there is no performance variation between using <code>vararg</code>,
+									a <code>Collection</code> or a builder,
+									but usually the latest would flavor the most for most scenarios,
+									especially in syntax;
+									also, it is usually illogical to use an empty <code>SequenceLayout</code>,
+									so it is necessary to define the exact behaviors for such scenarios
+									or simply throwing an exception;
+									this would also be useful when defaults are provided by config and
+									should to be populated during construction, simplifying the interface.
+								</li>
+								<li>
+									There was a thought to split computations of individual elements,
+									but it is nearly impossible when properties and
+									dependencies between Units are not well made.
+								</li>
+								<li>
+									Currently there is only cross axis alignment is implemented,
+									but it is just a basic feature,
+									and the way to handle configurations has to be reviewed later.
+								</li>
+							</list>
+							<p>
+								<code>SimplePane</code> is the most commonly used Pane,
+								as a simple wrapper with a given Layout.
+							</p>
+							<p>
+								<code>SingletonLayout</code> should be the most commonly used Layout to
+								lay out a single Component in its Container.
+								However, some configurations should be quite common in elements in other Layouts,
+								so it is still a question whether there should be
+								another class to unify such configurations,
+								including alignment, padding, scaling, stretching, etc.
+								Also, it should be possible to combine several compatible configurations
+								in just one Layout without repeatedly wrapping multiple <code>SingletonLayout</code>
+								and <code>SimplePane</code> instances;
+								mostly this is used together with <code>SimplePane</code>.
+							</p>
+							<list>
+								<li>
+									Configurations of this Layout mostly shape its Component according to
+									the shape of its Container with certain offsets or scales,
+									and thus are quite questionable;
+									in most scenarios, contents do not scale with container size
+									but are positioned within the space,
+									so there are variations between different patterns
+									(different property relationships),
+									and thus possibly categorizing may be necessary.
+								</li>
+								<li>
+									Auto is the newest mode added to handle CSS-like inset
+									inducing algorithm to avoid relying on Absolute mode;
+									also, it is infeasible to specify all insets every time
+									if the content would scale depending on the given size.
+								</li>
+								<li>
+									Sole is the previous mode added before Auto,
+									but useful to scale based on known dimensions of the component
+									rather than the container,
+									but it is actually tedious to use this with an argument of 1.0
+									as such properties should be the same without this transitional Layout;
+									currently, the only usage of it is in <code>ButtonComponent</code>
+									that acts as a wrapper Pane of an inner Component,
+									so likely this is unavoidable if the Pane should be the same as the inner Component.
+								</li>
+								<li>
+									Relative is the mode to scale based on the dimensions of its container,
+									so this is rarely used, especially that Compute is still not used,
+									which serves for advanced Layout dimension computations;
+									however, <code>ObjectFit</code> would be the most useful here,
+									as adapted from <code>object-fit</code> in CSS;
+									Scaled is rarely used, so its purpose is actually quite a doubt.
+								</li>
+								<li>
+									Alignment (<code>AlignmentConfig</code>) is used only
+									when the mode does not specify any position in the axes.
+								</li>
+								<li>
+									To consider them overall, actually other than <code>ObjectFit</code>,
+									all those modes could be fragmented for each axis
+									for more fine-grained configurations.
+								</li>
+								<li>
+									<code>SingletonLayout</code> should actually adapt builder pattern for
+									config as those classes' names are quite long when qualified.
+								</li>
+							</list>
+							<p>
+								<code>SizedPane</code> is a simple wrapper of an unsized Component to
+								provide the sizing information and lays out the Component,
+								but for better compatibility,
+								this should better be using decimals and
+								not using the intrinsic properties designed mainly for media.
+							</p>
+							<p>
+								<code>SliderComponent</code> and <code>TrackBarComponent</code> serve for
+								the similar purpose to input or control with a fixed set of values,
+								but with different appearance;
+								<code>TrackBarComponent</code> is not yet implemented as
+								currently there is no usage of it,
+								but this would be similar to usual audio volume control;
+								<code>SliderComponent</code> is as like such controls more commonly seen in games,
+								with an extra background based on <code>ScaledBarComponent</code>;
+								note that <code>SliderMode</code> value handling and mouse interaction
+								should work similarly across those two variations,
+								so those may be unified later;
+								it is undefined when <code>fraction</code> is not assigned,
+								where it must be initialized for any usage,
+								and it is difficult to populate a universal default value.
+							</p>
+							<p>
+								For slider modes, there are points and ranges,
+								where points are uniformly distributed data points to be mapped to actual data values
+								while ranges are numeric ranges of values with mathematical transitions
+								in different scaling in decimals.
+							</p>
+							<p>
+								There is actually basic implementation of <code>TrackBarComponent</code>
+								but incomplete especially for decorators;
+								basically, there would be two modes of appearance,
+								either a single bar just like volume controls,
+								or segmented bars split by the position of handle;
+								it is possible that this may not be used in Beta core application.
+								This contains a variation of constructor pattern that
+								the config object is used only during construction to
+								initialize and compute other properties in details.
+							</p>
+							<p>
+								There would be a form control helper to include various form control
+								Components while providing callbacks, but likely not implemented in Alpha.
+							</p>
+							<p>
+								<code>AbstractPane</code> shall be the only direct subclass of
+								<code>Container</code> with <code>Component</code>;
+								this is controlled since <code>Container</code> is sealed.
+								This is a special AGIMO as it plays the role of being a Component
+								while being a Container, so special care is done to make sure it covers both;
+								in the body of <code>AbstractPane</code>, the code is mainly for Container,
+								which contains a Layout (as <code>layout</code>).
+							</p>
+							<p>
+								It is a question whether there should be a better way to
+								instantiate a brand-new <code>AsdHandle</code>,
+								but it is unavoidable to use an access to manager,
+								which is done using its own <code>AsdHandle</code>
+								stored in superclass <code>Component</code>.
+							</p>
+							<p>
+								In the current design, a <code>Component</code> does not aware of
+								its <code>Container</code> or <code>Layout</code> by itself, for encapsulation,
+								so it is crucial for the parent to control meta behaviors of
+								their <code>Component</code>s (currently via <code>AsdHandle</code>).
+							</p>
+							<p>
+								The design of Layout class structures is still experimental, especially the parts where:
+								how a Layout's Components shall be updated,
+								and how those Components shall be managed
+								(currently with <code>components</code> Property and iteration over it).
+							</p>
+							<p>
+								AGIMO Properties (<code>AgimoProperty</code>) are actually effective and meaningful
+								only in the ASD model, but named as "AGIMO" to suggest that
+								those Properties are strictly associated to any single AGIMO instance,
+								though naming may still have to be revised;
+								there generally are normative requirements for those Properties,
+								that those must be immutable and comparable by equality.
+							</p>
+							<list>
+								<li>
+									The previous iteration of <code>AgimoPropertyMap</code> was to extend a Mutable Map,
+									but it turns out that type inference would be a huge issue,
+									and it may lead to undefined behaviors.
+								</li>
+								<li>
+									Most functions in <code>AgimoPropertyMap</code> are just variations of
+									what a standard Mutable Map contains;
+									there is also a method to get an immutable view of it in a standard Map,
+									which does not need any type checking in keys or values, nor should one do;
+									<code>getProperty</code> is an exception here to comply with compiler type checking,
+									while this should only be algebraic.
+								</li>
+								<li>
+									Right now, observer in <code>AgimoPropertyMap</code> is still unused;
+									the concept of observers was established before
+									the establishment of current model of layout computations,
+									so for now, its use became unknown when AGIMO Properties are only
+									read and processed only in the ASD model;
+									also, this would become meaningless in the model of layout computation
+									when only strict equality shall be checked.
+								</li>
+								<li>
+									For a more complete model for ASD, likely there should be
+									other attributes or properties that are also associated with an AGIMO,
+									like AGIMO Properties,
+									which currently are only used in the context of layout computation.
+								</li>
+							</list>
+							<p>
+								AGIMO Tree Visitor (<code>AgimoTreeVisitor</code>) is a tree traversal walker of
+								all AGIMOs reachable and linked from each Screen as from
+								the stack of Screens managed by the Screen Manager,
+								and a temporary immutable tree of all nodes of traversal may be
+								created once by instantiating <code>RootNode</code>,
+								which is currently stored only in Layout Manager and
+								used across two consecutive frames for each fetch per frame.
+							</p>
+							<list>
+								<li>
+									All nodes in the trees are compared for equality to find any changes,
+									so the nodes must check for equality by references,
+									where internal states shall be marked as updated in another way;
+									those classes are incompatible with data classes,
+									so equality methods are manually handled.
+								</li>
+								<li>
+									This could be inefficient if an entire tree is traversed each frame
+									when there are more than hundreds or thousands of AGIMOs,
+									so it is possible that an optimized method may be introduced later.
+								</li>
+								<li>
+									Actually, it seems like there is no need for <code>ScreenTreeVisitor</code>
+									and <code>MenuTreeVisitor</code> interfaces when there is actually
+									an on-demand iterator type, though still uncertain for the design.
+								</li>
+							</list>
+							<p>
+								There are several changes to Component (<code>Component</code>)
+								class due to the change of layout computation model.
+							</p>
+							<list>
+								<li>
+									ASD Handle has basically replaced the role of <code>ManagedRect</code>,
+									which the computed rectangle is instead stored inside directly in ASD Handle.
+								</li>
+								<li>
+									There was an iteration of `LayoutHandle` before ASD Handle,
+									but actually not only layout computation requires a handle but also general ASD;
+									also, it was intended to be assigned by Layouts directly
+									for each time an assignment to a Layout is made,
+									but this pattern would not be stable for general ASD usage.
+								</li>
+								<li>
+									It is, however, still possible to recreate this pattern inside ASD Handle,
+									but it would be a significant change to the current structure;
+									this could be beneficial to avoid having to assign a new ASD Handle instance
+									every time in user code, but manage such internal meta states by Layouts,
+									but it is still unsure how ASD should be handled by ASD Manager here
+									(if considering the current structure,
+									ASD would be meaningful only when the AGIMO is reachable in the Tree).
+								</li>
+								<li>
+									<code>update</code> has been made to open to allow overriding
+									by <code>AbstractPane</code>,
+									but has to strictly be internal to disallow other overrides.
+								</li>
+							</list>
+							<p>
+								There are also significant changes to Container (<code>Container</code>) class.
+							</p>
+							<list>
+								<li>
+									A Layout instance must be present (as <code>layout</code>),
+									so even a Container is logically empty, a Layout shall still be assigned.
+								</li>
+								<li>
+									An ASD Handle replaced the original <code>ManagedRect</code>,
+									but actually the instances should be quite different from ones for Components;
+									Containers except Panes shall have specially managed rectangles
+									(yet not fully complete).
+								</li>
+								<li>
+									Current rendering pipeline is still capped to monitor refreshing rate,
+									so a value like <code>targetFps</code> is still not yet used for now.
+								</li>
+							</list>
 						</content>
 					</section>
 				</section>
