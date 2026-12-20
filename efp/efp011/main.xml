@@ -1,0 +1,3356 @@
+<?xml version="1.1" encoding="UTF-8" ?>
+<efp xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../efp.xsd"
+     efp="11" created="2026-03-21" category="process" status="draft" title="Orryx Alpha Stage">
+	<metadata>
+		<pullRequests>
+			<pullRequest id="21"/>
+		</pullRequests>
+	</metadata>
+	<body>
+		<section title="Introduction">
+			<content>
+				<p>
+					Alpha and Beta Stages of Orryx would be proposed separately. Until the end of the Stage,
+					its proposal would be held <b>Provisional</b>.
+				</p>
+				<p>
+					In Alpha Stage, it iterates in two periods, named Preliminary Alpha and Demonstrative Alpha,
+					where the latter follows the former.
+					Preliminary Alpha is under the theme of "Basis of Basics" while Demonstrative Alpha presents
+					releases of a special series of demonstrations produced during the Beta Stage.
+					During this Stage, no storage systems and customizations would be implemented, but rather
+					demonstrations of basic mechanisms of Orryx. However, this is unlike demo testing.
+					All versions iterate incrementally, but in two ways:
+					for the main iteration, a unified versioning form is used to align with the main versioning system,
+					in the form "0.0.x", where only minor version number iterates continuously and others are kept zero;
+					either period iterates separately from one with a single digit.
+				</p>
+			</content>
+		</section>
+		<section title="Version Iterations">
+			<content>
+				<p>
+					All versions are incremented only on the minor version in the Primary Version, starting from
+					version 0.0.1.
+				</p>
+			</content>
+			<section title="v0.0.1: Physics">
+				<content>
+					<p>
+						Demonstration may be basically based on physics implementation of Simple Terra with certain
+						extra features to interact with the World. At least, some functionalities should have been
+						available in this version.
+					</p>
+					<p>
+						Random bodies may be generated to test for collisions and various features. Those bodies may
+						resemble certain kinds of Tiles and Entities. Players may control a sphere around the World.
+						For bodies, it may be possible to test for mechanisms for continuous Tiles in physics.
+						Tiles may be kinematic to be static for other moving bodies.
+					</p>
+					<p>
+						On start, there would be no menus, but directly in a physics World after a startup animation.
+						The content of the animation is yet purely demonstrative and not ready for production.
+					</p>
+				</content>
+				<section title="Structures">
+					<content>
+						<p>
+							Different classes should hold different responsibilities precisely.
+							<code>TerraModulus</code> hold a major <code>GuiManager</code> and another manager that
+							is unrelated to User Interface (UI) as <code>World</code>.
+							Since the implementation of World is demonstrative and temporary, related classes shall be
+							placed under <code>net.terramodulus.void</code> package.
+						</p>
+						<p>
+							<code>GuiManager</code> shall hold <code>Window</code>, <code>RenderSystem</code>,
+							<code>ScreenManager</code>, and temporarily <code>InputSystem</code>.
+							In each frame, all pending Multimodel UI (MUI) events shall be polled and analyzed,
+							including storing all key events and processing them through <code>InputSystem</code>.
+							Then, <code>ScreenManager</code> shall update and refresh events to prepare for rendering.
+							Eventually, Window's Canvas shall be cleared and rendered with contents of
+							<code>Screen</code>(s) before swapping framebuffers.
+						</p>
+						<p>
+							In <code>World</code>, there shall be an isolated <code>Thread</code> ticking Ferricia's
+							<code>World</code> at a constant rate of 20 Hz. Ideally, time deltas should be calculated
+							for more accurate ticking, ensuring expected ticks being processed for a duration.
+							<code>PhyEnv</code> and <code>PhyWorld</code> must be created accordingly, with objects
+							generated afterward. Objects shall be stored in a map with <code>ObjId</code> using randomly
+							generated unique unsigned integers, with objects other than random test cubes created in
+							a fixed way for main character and spawn point cube. In the creation of <code>World</code>,
+							an instance of <code>Ymir</code> as the representative of preceding management in Client
+							with association to rendering and its properties. Ideally, generations of objects shall be
+							in parallel such that progress may be tracked on Graphical UI (GUI), without any invocation
+							to OpenGL during generation but after the end of generation when the role of generation
+							handed back to the main thread.
+						</p>
+						<p>
+							<code>GameplayScreen</code> handles initialization of <code>World</code> and rendering of it.
+							This includes the construction of <code>Ymir</code> and related <code>VoidGeom</code> classes.
+							In the Screen, a helper dummy Component <code>GameplayRenderer</code> is used to render
+							World objects after sorting, via <code>renderGwrGeo</code> from Ferricia.
+							A representative of player character as <code>PlayerVoidGeom</code> shall also be stored
+							in the <code>GameplayScreen</code>, though, it should not be a responsibility of a Screen.
+							At the same time, objects stored in <code>World</code> must also provide ability to access
+							information for rendering information without having to implement actual rendering-related
+							functions and interfaces directly in <code>World</code>, isolating rendering responsibility.
+							Events related to World should be handled in <code>update</code> functions, while others
+							related to UI should be handled via event listeners; controlling of player-directed events
+							shall also be handled via <code>GameplayScreen</code>.
+						</p>
+						<p>
+							<code>ScreenManager</code> initially adds <code>LaunchingScreen</code>, showing an animation
+							of logo of the host organization. Then, it transits to <code>ResourceLoadingScreen</code>,
+							showing the logo of TerraModulus; it is intended to track progress of resource loading, but
+							at the moment, there is no resource to load, a period of a second to stay on the logo without
+							showing a progress bar may be realized instead. Eventually, normally it should transit to
+							<code>TitleScreen</code>, but at this stage, <code>GameplayScreen</code> generated by
+							<code>RenderSystem</code> instead; though, it is not ideal to pass <code>RenderSystem</code>
+							through <code>update</code> functions.
+						</p>
+					</content>
+				</section>
+				<section title="Physics">
+					<content>
+						<p>
+							Various functionalities would be reserved for later implementations of other features.
+							However, for basic functions, basic body, mass and collision information should be done.
+							Later in the future if possible, it is possible to also test Bullet's Engine, as a comparison.
+						</p>
+						<p>
+							The physics of World shall be initiated starting from <code>PhyEnv</code> along with other
+							top-level managers like <code>PhyWorld</code> and their internal management, upon creation.
+							All Geom instances along with just a single <code>OdeGeom</code> without a Body shall be added
+							to the same lower-level Hash Space; another Geom if Sphere with a Body shall be Player-controlled,
+							stored directly in the Top-Level Space. There shall also be a Plane at y=-100 as a floor boundary,
+							without other World boundaries.
+						</p>
+						<p>
+							The <code>PhyWorld</code> holding all physics objects belonging to it is created by<code>PhyEnv</code>.
+							Most likely all physics objects should have respective owned handles, and the <code>PhyWorld</code>
+							and its underlying structures should only hold references to them. <code>PhyObj</code> has
+							two implementations, <code>PhyBody</code> and <code>PhyGeom</code>, where <code>PhyBody</code>
+							is the physics representation of a Body or Geom, and <code>PhyGeom</code> is the physics
+							representation of a non-placeable Geom. <code>PhyRawGeom</code> fully holds a Geom initially
+							upon creation but translation to <code>PhyGeom</code> destroys it.
+						</p>
+						<p>
+							In the structures with ODE, <code>PhyEnv</code> shall hold <code>OdeHandle</code> handling library
+							utilities and <code>CollisionManager</code> for collision handling assistance.
+							<code>PhyWorld</code> shall hold <code>OdeWorld</code>, <code>TopLevelSpace</code> and a list of
+							<code>PhyObj</code>. <code>TopLevelSpace</code> is the top-most Space, holding <code>OdeSpace</code>.
+							<code>OdeWorld</code> is used to handle <code>OdeBody</code> while <code>OdeSpace</code> is used
+							to handle <code>OdeGeom</code>. <code>PhyBody</code> holds either or both an <code>OdeBody</code>,
+							or one or more references of <code>OdePlaceableGeom</code>. Associations of ODE Geom and ODE Body
+							are handled by the abstraction of them in <code>PhyBody</code>. ODE Bodies are always created in
+							<code>OdeWorld</code> while ODE Geoms are always created in <code>TopLevelSpace</code>.
+						</p>
+						<p>
+							User-defined data should not be stored in ODE objects, but only on our side with those handling
+							the interactions with those ODE objects. Mostly, <code>phy::ode</code> module handles abstraction
+							of actions provided by ODE's interface, while other higher level operations should reside in
+							<code>phy</code> module directly. Seemingly, Kryon's internal would directly interact with
+							objects in <code>phy</code>, and indirectly with objects in <code>phy::ode</code>.
+						</p>
+						<p>
+							For flexibility to support other physics libraries, the abstraction layer in <code>phy</code>
+							module should be generalized enough with certain supporting functions in the future development
+							for the flexibility for other physics backends, most likely using traits as abstraction, with
+							the actual implementations initiated during initialization. This includes that library-dependent
+							interfaces should not be exposed across the Java-Native Interface.
+						</p>
+						<p>
+							Some Objects in the World would not be associated with any Body to be static. If some Objects
+							need to move but without inference from other Objects, they still need to be kinematic Bodies.
+							In a later stage, some Objects may be associated with a same Body as a Composite Body to test
+							for Body dynamics of Bodies composite of multiple Geom instances.
+						</p>
+						<p>
+							<code>PhyEnv</code> shall also handle collision activities observed by executing ODE's loop.
+							<code>PhyCollisionManager</code> from <code>PhyEnv</code> handles collisions via underlying
+							<code>OdeContactManager</code> by generating <code>OdeJoint</code> from <code>OdeContactParams</code>
+							in <code>near_callback</code>, while all parameters depend on properties of objects in interaction.
+							Those properties should be later defined by properties of Tiles and Entities, so they should
+							be fully up and subject to Kryon.
+						</p>
+						<p>
+							At this stage, very basic optimization on the collision algorithm shall be done. This includes
+							benchmarked methods of using collision bits, intra-Space collision detection ignore list,
+							and a finer Hash Space for the Space of cubes.
+						</p>
+					</content>
+				</section>
+				<section title="World">
+					<content>
+						<p>
+							In World, there shall be a sphere as the player-controlled character, a spawn point cube
+							and randomly generated cubes. While the sphere and the spawn point cube are always generated
+							at fixed positions, as (0, 1, 0) and (0, 0, 0) respectively; the sphere should be just placed
+							on the spawn point cube. Random cubes as test objects are generated using a fixed algorithm
+							with sets of random continuous patterns for each five meters apart; those cubes are generated
+							like maze generation that are branched from the origin and other branches.
+						</p>
+						<p>
+							Currently, only geometries of unit sizes, lengths of one, are being generated. However,
+							at later stage, more geometries shall be tested for support of more complex models that
+							may appear in certain Tiles and Entities in reality. Also, those objects shall never rotate
+							upon external forces as torques are mostly not valid in the principles of mechanisms in TerraModulus.
+						</p>
+						<p>
+							Cubes shall be generated randomly in three colors, plain red, plain green and plain blue,
+							while the sphere shall be in full white. Since the colors are plain, the differentiation
+							to identify relative location would likely be difficult without shadows or other mechanisms
+							that may help distinguishing distances of objects.
+						</p>
+						<p>
+							In order to support feedbacks of collisions, the strategy to set velocities upon movement
+							may not be compatible, as those impacts seemed to be handled by instantaneous forces, which
+							result in calculated velocities. This means movements and other activities shall also act
+							forces on it to make effects in motions of the objects to avoid conflicts and malfunctions.
+							Therefore, movement shall be done by the unit direction vector resulted from player-directed
+							movement direction commands via keys of movement commanding, which shall be <kbd>W</kbd>,
+							<kbd>S</kbd>, <kbd>A</kbd>, <kbd>D</kbd>, <kbd>Shift</kbd> and <kbd>Space</kbd>. The movement
+							commands should direct the intended direction for forces to be exerted on.
+						</p>
+						<p>
+							The recommended amounts of forces and limits to be applied on should be well tested, so they
+							may not be fixed even in the coming versions for balancing testing purposes. With plain
+							guessing of effects without actual calculations, those numbers currently are:
+						</p>
+						<list>
+							<li>The sphere has a mass of exactly 1.0, but in real implementation this may be larger.</li>
+							<li>Maximal speed exerted by movement is π*π.</li>
+							<li>Maximal acceleration exerted instantaneously is π*π.</li>
+							<li>Minimal non-zero acceleration exerted instantaneously is 0.1, as epsilon.</li>
+							<li>Default gravity is y=-9.81.</li>
+							<li>Maximal gravity condition before multiplication is 20, meaning possibly 39.24.</li>
+							<li>Maximal gravity condition before multiplication is 20, meaning possibly 39.24.</li>
+							<li>Minimal gravity condition before division is 1, meaning possibly 0.613125.</li>
+							<li>Possible frictions include zero, finite and infinity.</li>
+							<li>Minimal finite frictions is 1/16.</li>
+							<li>Maximal finite frictions is 64.</li>
+						</list>
+						<p>
+							The movement calculation shall be done when the direction is not zero. Acceleration may not
+							be applied at a tick when maximal velocity (as speed) has been attained with that direction.
+							This is done by scalar projection of the instantaneous velocity on the target direction.
+							If the scalar projection is less than the maximal speed, an acceleration shall be applied.
+							Subtraction of the projection from the maximal speed is the maximal velocity to attain,
+							but it has to be clamped by the epsilon and the maximal acceleration. The final force exerted
+							shall be multiplication of the acceleration product of delta velocity and direction, and
+							a mass of 1.0.
+						</p>
+					</content>
+				</section>
+				<section title="Rendering">
+					<content>
+						<p>
+							Basically, since menus are incomplete at the current stage, temporary solutions for rendering
+							shall be employed just for basic startup animations and Gameplay World Rendering (GWR).
+							World rendering shall be handled by <code>GameplayScreen</code> via functions of GWR.
+						</p>
+						<p>
+							During rendering, Geom objects shall be sorted first by y ascendingly, then z ascendingly.
+							At the moment, depth buffer is not yet used to render better z-ordering for occlusion.
+							There are currently only simple shapes and geometries being rendered, yet no more complex
+							rendering at this stage, but more different rendering properties shall be tested later.
+						</p>
+						<p>
+							All Geom objects must be in unit size of one meter in range of [-1,1] for local space.
+							However, for unit objects with only a single shape, its dimensions must align the limits.
+							This means the diameters or widths of the shapes should be two meters. As unit objects,
+							rotation and scaling may be identity, but must be scaled half in model transformation.
+						</p>
+						<p>
+							Graphical Menu Presentation (GMP) rendering is placed under <code>mui::rendering</code>
+							while Gameplay Field Visualization (GFV) rendering is placed under <code>mui::rendering3d</code>,
+							but ideally, certain functionalities and mechanisms should have been generalized out of them.
+							GMP may involve both two-dimensional (2D) and three-dimensional (3D) rendering but GFV only
+							involves 3D rendering in a different style from GMP rendering, so it may be complex handling.
+							In general, GMP may composite simpler geometries and general graph rendering; GFV may involve
+							composited meshes and combinations of different geometries as a whole.
+							"Field" of GFV indicates the <i>Field of Camera View</i> (FVC) while GMP may be described as
+							<i>Plane Interface</i>; Gameplay Scene Depiction (GSD) is the underlying environment of GFV.
+						</p>
+						<p>
+							There are special treatments for View and Projection matrices in GFV. For the View,
+							it is done by having a direction downward with an inclination of 30 degrees towards negative
+							z-axis. For the Projection, the dimensions are constrained directly by canvas dimensions while
+							there is no z-culling from viewpoint, along with magnification scaling and offset centering.
+							Perspective transformation is invalid as per the Principles, but culling should be applied
+							for most of the time to represent the Field in perspective of Player Character; this shall
+							be implemented and tested at later stage.
+						</p>
+						<p>
+							For Camera and sizing in GFV, standard magnification scaling shall be defined by 64 screen pixels
+							per meter in World space, while normally it is expected that each Tile is rendered as 32-pixel
+							width textures. This means each texture pixel should be rendered as two times two screen pixels.
+						</p>
+						<p>
+							There is simple basic light rendering to help differentiate the faces of geometries being
+							rendered in GFV, by a single directional light towards between negative y-axis and positive
+							z-axis, in addition to 10% ambient effect. Currently, they are all white light. However,
+							advanced light rendering like perspective occlusion and shadows shall be implemented later.
+						</p>
+						<p>
+							Among 3D Geom structures in <code>mui::rendering3d</code>, only the Mesh variant is used.
+							In order to simplify the codebase and amount of work, utilizing an existing geometry library
+							that provides sufficient but not excessive functionalities shall be preferred in production.
+							At later stage, refactoring the codebase to utilize more existing libraries to avoid reinventing
+							the wheels shall be conducted under proper examination of libraries without violations to
+							the intended features and functionalities, but with feasible flexibilities and adaptions.
+						</p>
+					</content>
+				</section>
+				<section title="Functions">
+					<content>
+						<p>
+							Basically, users can control the sphere using the aforementioned hotkeys, along with other
+							debugging hotkeys. Those keys can query states of the World and the sphere, and modify
+							attributes of those, including World gravity, gravity influence, friction attributes given
+							the capabilities of the physics engine.
+						</p>
+						<p>
+							In details, movement keys add direction vectors when held; other hotkeys and functions include:
+						</p>
+						<list>
+							<li><kbd>Q</kbd>: Query position of sphere.</li>
+							<li><kbd>R</kbd>: Query velocity of sphere.</li>
+							<li><kbd>U</kbd>: Query gravity of world and gravity mode of (influence to) sphere.</li>
+							<li><kbd>I</kbd>: Toggle gravity mode of (influence to) sphere.</li>
+							<li><kbd>O</kbd>: Increase world gravity.</li>
+							<li><kbd>P</kbd>: Decrease world gravity.</li>
+							<li><kbd>J</kbd>: Query friction states.</li>
+							<li><kbd>K</kbd>: Toggle friction mode.</li>
+							<li><kbd>L</kbd>: Increase friction (for Limited mode).</li>
+							<li><kbd>M</kbd>: Decrease friction (for Limited mode).</li>
+							<li><kbd>N</kbd>: Reset velocity of sphere to zero.</li>
+							<li><kbd>=</kbd>: Zoom in camera.</li>
+							<li><kbd>-</kbd>: Zoom out camera.</li>
+						</list>
+						<p>
+							The units of vectors are directly come from the underlying physics engine. It is worth noting
+							that resulted acceleration or force is hidden and difficult to be queried, so it is ignored.
+							This includes the situation when multiple force sources exist to exert on, resulting a complex
+							state to be queried directly, so effective frictions can be hard to be examined easily.
+							The sphere can be either be influenced or not influenced by World gravity, according to
+							the effective mode; there are value boundaries for gravity to be tweaked, and there is
+							currently the parameter of downward (negative y-axis) gravity. There are three modes for
+							friction: Zero, Limited and Infinite; where Limited friction means a finite value of
+							the friction parameter shall be exerted, with a limited range of values. There was an
+							attempt to reset coordinates of the sphere to the spawn point, but the consistency of
+							physical states is difficult to be resolved, and thus currently only the velocity can be reset.
+							Zoom level of camera ranged from 1/4 to 4, with 1 the default scaling factor.
+						</p>
+					</content>
+				</section>
+			</section>
+			<section title="v0.0.2: Graphics">
+				<content>
+					<p>
+						A lot of work has been done for this version, significantly larger than the previous version.
+						More trials of features have also been done for this, so a lot of content is done here.
+						Although this version is said to focus on graphics, likely all aspects have been involved.
+						Basically, the evolution of graphics system in TerraModulus seems to be obvious.
+					</p>
+					<p>
+						There is now the basic system of menus and interactive graphical user interface (GUI).
+						For this, most work is related to this system and the outline has been thoughtful.
+					</p>
+					<p>
+						For Gameplay World Rendering (GWR), mostly it is just additional features being implemented.
+						Mainly they include shadow rendering and camera spacing culling and filtering.
+						The former adds details of rendering and the latter improves performance significantly,
+						especially when the world becomes larger, it is necessary to filter out objects in rendering.
+					</p>
+					<p>
+						Please note that in the following content, <i>Alpha</i> most likely refers to the original plan
+						where there were Alpha 3 and/or Alpha 4, so when this is mentioned, likely no longer valid.
+						This is noted because mostly the content was copied directly from a draft;
+						it is possible that other similar scenarios may occur.
+					</p>
+					<p>
+						As conclusion, it is possible that some of those testing functions
+						would be reimplemented as demo frameworks, but that would be a Beta thing.
+						However, most features would still have to be tested in demo frameworks even after Alpha,
+						as the application itself would contain only the minimum necessary features.
+						Likely the Launching Screen would be the same across Alpha.
+					</p>
+					<p>
+						Besides, due to this review, several proposals and recommendations for features
+						have been drafted based on the ideas and thoughts.
+						This would include ideas to research on physics libraries and graphics libraries,
+						threading and relevant policies.
+						Also, some important ideas mentioned below may be transformed into new proposals of systems
+						to replace the original ones or ideas done in Preliminary Alpha;
+						this includes drafting a new concrete and complete system of menus referring to CSS but
+						discarding incompatible and unsuitable parts.
+					</p>
+					<p>
+						From the proposal of EFP 9, the idea to apply algorithms similar to CSS was proposed,
+						but it was later found inappropriate and a different approach should be proposed instead;
+						the result is then the new layout computation model proposed below.
+						For this matter, a new proposal of system should be proposed.
+						From this experience, a better workflow should be that one should conduct a specialized
+						research on a topic before really working on a model, in a dedicated space not interfering
+						the actual production environment, like conducting with an ERD entry.
+					</p>
+					<p>
+						For textures and fonts, there is an idea to handle vector graphics and bitmap graphics,
+						but with different supports.
+						There should be some constraints on font types, like sizing and metadata;
+						for general textures, likely most variants are possible, but support on vector images
+						is a question as it depends on supporting libraries being used.
+						Even vector images can be rendered off-canvas, it is still a possible approach.
+						For font families and styles like italic, it is also a question to whether follow
+						the mainstream method to categorize and select the responsible fonts,
+						or actually it should be better if we propose a specialized approach.
+					</p>
+					<p>
+						The works of the new menu system have been really chaotic as several approaches
+						and strategies have been thought and tried with errors.
+						The current model proposed in this version is still far from perfect,
+						so a better framework must be proposed before its actual work.
+						At least this model can barely work for the essential features at the moment.
+					</p>
+					<p>
+						For shaders, it is a tough topic.
+						There are some solutions, but none really completely fits our goals and needs.
+						We need to support all these major platforms at once.
+						There is a project to translate modern shader languages to legacy devices covering
+						all the target devices that are pointed out before, ANGLE.
+						There is also a cross-platform binary language, SPIR-V, but it is not meant for human writing.
+						Even there is SPRIV-Cross to translate across languages, we still need a unified language
+						to handle and adapt shader features really decently.
+						It is impractical to ask authors to write the same set of shaders in different languages,
+						nor is it good to comply with just a single language not
+						utilizing all the potential of different platforms;
+						the result is that, we should write out own shader language that can translate to our own
+						system of intermediate SPIR-V states and adapt all necessary features well,
+						especially when certain features require special handling in the rendering pipeline,
+						that we can barely solely rely on such language translators.
+						If we have our own shading language, authors should also be able to use features that
+						may only be available on certain targets without much burden.
+						This should also allow experimenting specialized device features in this project,
+						as one of the minor objectives.
+					</p>
+				</content>
+				<section title="Additional Main Screen Functions">
+					<content>
+						<p>
+							Axis helpers added.
+							Axis ones work good but practically too thin, so most likely triangles may still be needed.
+							And, the floor one is not rendered well, but it would be too complicated to be fixed
+							in this version as it is difficult to be debugged by simple trials.
+							Besides, the effect of these helpers seems to be weaker than what originally expected.
+						</p>
+					</content>
+				</section>
+				<section title="Implementation of Multimodel User Interface (MUI)">
+					<content>
+						<p>
+							HUI Manager (<code>HuiManager</code>) is still an unimplemented stub,
+							but this may be unnecessary that likely a more general interface
+							should be implemented instead.
+							Therefore, likely a device manager may be better than
+							using a specialized interface for a scope.
+						</p>
+						<p>
+							User Interface Devices (UIDs) are currently only abstractized in Kryon
+							but not yet in Ferricia, so <code>Device</code> class right now may still be a stub.
+							Besides the unimplemented <code>GamepadDevice</code>, other implementations including
+							<code>KeyboardDevice</code> and <code>MouseDevice</code> are still incomplete.
+							Events of devices normally should be translated from MUI Events,
+							but currently events for keyboards and mouses have not been ported
+							(<code>sdl3</code> crate has not been updated by the time it was done),
+							so default devices (<code>mouseDevice</code> and <code>keyboardDevice</code>)
+							are used for now.
+							When those are implemented, device management shall be done in UID Manager.
+						</p>
+						<p>
+							Since MUI Manager (<code>MuiManager</code>) is implemented according to
+							the new architecture model of MUI,
+							functions more related to SDL and windowing have been moved to MUI Manager from GUI Manager,
+							with parts related to graphics and rendering kept in GUI Manager.
+							Maybe the interface related to canvas and rendering could be separated
+							from Window for clearer responsibility of GUI Manager.
+						</p>
+						<p>
+							For the TerraModulus instance (as <code>core</code>), it is also questionable
+							how it should be passed through other underlying managers to control specific parts
+							outside this MUI model, like the World instance,
+							itself stored outside MUI, currently within the TerraModulus class.
+							The main loop now oversees MUI Manager, and frequency is fully managed by SDL.
+						</p>
+						<p>
+							Initial window size by plan should be derived from launching argument with a default sizing,
+							but currently only a default sizing as constants is applied in MUI Manager.
+						</p>
+						<p>
+							Also, perhaps it may be good to review whether it is needed to redefine the meaning of MUI
+							to adapt the intentional concepts well to this model.
+						</p>
+					</content>
+					<section title="Input System">
+						<content>
+							<p>
+								Most parts of the original Input System (<code>input.InputSystem</code>)
+								have been moved to other places, like lists of keys have been placed in Input Handlers.
+								The way to handle Input Predicate likely still have to be changed significantly
+								for ease of usage.
+								It is still questionable where to put the class of Input Events and whether
+								it is good to generalize the Predicate classes for each input type.
+							</p>
+							<p>
+								There is also an implemented stub of <code>GamepadInputHandler</code>,
+								like mouse and keyboard, but it is possible to implement a general interface for
+								uncategorized inputs.
+								Therefore, generally speaking, at this stage, those Input Handler classes
+								are more likely intended to be used outside AGIM System,
+								though still there is not a single usage that could be known right now
+								(even Gameplay Screen should be using scoped Input States by Context States).
+							</p>
+							<p>
+								Input Handlers in the current structures tend to act like functional interfaces
+								over input devices, so likely Input States should map better to those Input Handlers
+								for adaptions of processing.
+								Even at some point, it may not be really idiomatic or convenient to use those Predicates
+								in AGIMOs, possibly in general usage, too.
+								This also means that each type of Input Handlers and Input States should specialize
+								their condition processing, including when in most cases,
+								inputs are checked against only via hotkey mappings in fully functioning production.
+								This is utterly important because there are not only buttons or boolean keys
+								in all input types, it would be rather troublesome to implement such patterns.
+							</p>
+							<p>
+								Even it is questionable whether it is good to categorize KUI under MUI
+								when most other categories are purely output.
+								Currently, all input mechanisms are categorized under KUI,
+								via a KUI Manager (<code>KuiManager</code>),
+								with UIDs managed by a UID Manager (<code>UidManager</code>).
+							</p>
+							<p>
+								Virtual Keyboard (<code>VirtualKeyboard</code>) currently is an unimplemented stub,
+								but it would be essential when gamepad supported is implemented.
+								Besides, it could also be used even when gamepad is not available,
+								acting like a drop-in replacement of an usual on-screen keyboard
+								in desktop operating systems.
+							</p>
+						</content>
+						<section title="Input States">
+							<content>
+								<p>
+									Input handling in AGIM scope shall be managed by Input Global States
+									(<code>InputGlobalStates</code>), Input Context States (<code>InputCtxStates</code>) and
+									Input States (<code>InputState</code>),
+									also by their respective subclasses and implementations.
+									Context Range (<code>CtxRange</code>) in Input Context States would be the only usage
+									of <code>RectRange</code>,
+									and one of the rare usages of <code>AsdHandle.observeRect</code>.
+								</p>
+								<p>
+									For relationships between those managers,
+									Input Context States are the ones specifically instantiated by AGIMOs
+									(instantiation of <code>InputCtxStates</code> requires an <code>AsdHandle</code>) and
+									act like handles to the Global States for a particular input type.
+									Each instance of the Context States holds own listeners
+									(<code>InputCtxStates.listeners</code>) registered to the Global States
+									(via <code>InputCtxStates.globalStates</code>), where those listeners are only managed
+									via Context States but not directly on Global States externally.
+									Input States are the instances of data records for a specific event of a input type,
+									transferred and used only during listener callbacks, while Input State Keys
+									(<code>K</code> type of <code>InputState</code> and relevant classes) act as keys for
+									listener triggers (<code>InputState.Trigger</code>), to be determined what states
+									to trigger such listeners (<code>InputState.Listener</code>).
+								</p>
+								<p>
+									It is yet undefined when Input Context States shall be instantiated,
+									so when <code>CtxRange</code> is instantiated,
+									for most cases likely <code>AsdHandle.rect</code> is still not uninitialized.
+								</p>
+								<p>
+									Registered listeners are restricted only to the scope of the Context States,
+									like <code>CtxRange</code>, those should monitor only the context intended to be on.
+								</p>
+								<p>
+									Input States Handle (<code>InputStatesHandle</code>) acts as a single unified handle
+									to hold all instances of Input Global States for each type.
+								</p>
+								<p>
+									Implementations of those abstract classes act like typed simple interfaces,
+									with specific associated helpers.
+									Global States like <code>MouseGlobalStates</code> barely translate events from
+									Input Handlers to respective implementations of Input States and Keys.
+									Basically, all useful variants of Mouse States have been implemented,
+									including movement, buttons and wheels, but Triggers and Keys may still be improved,
+									like whether it is necessary to use Keys to replace State checking lambda.
+								</p>
+							</content>
+						</section>
+						<section title="Mouse Events">
+							<content>
+								<p>
+									Basic handling of some mouse events is done, including button down and releasing,
+									via <code>MouseInputHandler</code> (not actually used in AGIM System),
+									<code>MouseState</code>, <code>MouseGlobalStates</code> and
+									<code>MouseCtxStates</code>.
+									Corresponding parts for keyboard have not yet been handled for now.
+								</p>
+								<p>
+									For mouse events in AGIM System, currently mouse positions are handled by
+									fetching the exact position in that frame directly from SDL
+									(via <code>getMousePos</code>) instead of using the latest known positions
+									from event piping.
+									Although the debug tracking layer shows both for comparison,
+									to better know which would be better, obviously one advances the other.
+									Therefore, it may be also be a key to determine whether
+									there is actual so-called "high precision mouse handling".
+								</p>
+							</content>
+						</section>
+					</section>
+				</section>
+				<section title="New Menu System">
+					<content>
+						<p>
+							The original GMS has been greatly refactored into
+							the new Abstract Graphical Interface Model (AGIM) System,
+							although actual implementations have been shifted from the original planning for
+							real adaptions and parts that were not considered beforehand.
+							Actual planned ASD implementations are still not completed,
+							only basic layout computations with large replanning are done.
+							Style injections are still not made, which could be quite complicated to do at this stage.
+							Due to this, transformations are also moved from Ferricia to Kryon,
+							fully managed by layout computation sessions;
+							this includes <code>PrimModelTransform</code> like <code>SmartScaling</code>,
+							that only <code>GeneralTransform</code> is left;
+							those transforms became features in the new layout system.
+						</p>
+						<p>
+							In the current implementation of AGIM System,
+							there are more clearer roles for each AGIMO and any corresponding managing entity.
+						</p>
+						<p>
+							The original plan to Abstract Style Description (ASD) is to use <code>AsdIntData</code>
+							to interpret intermediate representation data from binary data loaded from Ferricia,
+							but at the moment there would be no yet a binary format of ASD.
+							There was also a plan to use <code>AsdProcessor</code> to scan through AGIMO Tree and
+							generate preset styles for each Layout configurations in actual usages of instances.
+							Eventually, since the implementations for Layout are still incomplete,
+							actual concepts of ASD cannot be adapted into the current structures well.
+						</p>
+						<p>
+							There is currently no transitional states like fading,
+							moving or transitional color changes for most functioning AGIMOs,
+							like button colors,
+							there is even no change of color depending on instantaneous temporary states.
+							However, it is expected to be implemented in Beta,
+							when ASD is more complete to handle such cases well.
+						</p>
+					</content>
+					<section title="Events">
+						<content>
+							<p>
+								Now AGIM Events are actually used, though still minimally,
+								mainly for <code>Close</code> and <code>Update</code>.
+								There was a thought to also use AGIM Events for input events,
+								but it turned out that those should actually be separated, for different scopes.
+							</p>
+							<p>
+								There is yet no actual definition of Bubbling Events.
+								Its original plan is to use with other UI events such as input events,
+								but its actual usage is still unknown for now.
+								Generic Events are also in this state.
+							</p>
+							<p>
+								It is still unsure that whether there is the need for <code>Init</code> events,
+								but the initialization blocks in AGIMOs are already acting as AGIMO initializations.
+							</p>
+						</content>
+					</section>
+					<section title="Layout Computation">
+						<content>
+							<p>
+								For layout computation, this is a great evolution.
+								Layouts are originally considered as a part of ASD, but later when implemented,
+								it is actually difficult to apply layouts in pure ASD.
+								Eventually, layouts become a system besides the AGIMO System.
+							</p>
+							<p>
+								There is no longer <code>ManagedRect</code>,
+								but instead those actual rectangles would only be served as
+								computation results barely for values.
+								Observation for changes turned to the new <code>AsdHandle</code>
+								that is created for each AGIMO.
+							</p>
+							<p>
+								Several Components
+								(including <code>GeomComponent</code>, <code>SpriteComponent</code> and some new ones)
+								also implement intrinsic properties,
+								that those properties are directly provided to their ASD Handles.
+							</p>
+							<p>
+								<code>SingletonLayout</code> supports a lot of layout features including positioning
+								(originally planned with <code>PositioningComponent</code>), alignment and sizing.
+								Thus, a lot of usages with components have been significantly changed
+								to apply these features.
+							</p>
+							<p>
+								<code>SequenceLayout</code> has been actually adapted and used,
+								but there is no yet application of <code>FlexibleBoxLayout</code>,
+								while tables and grids are yet too complicated to work on for now.
+							</p>
+							<p>
+								For <code>BlankComponent</code>, it is possible that for some usages,
+								but <code>null</code> may still be used.
+							</p>
+							<p>
+								For <code>BorderedPane</code>,
+								its main use is to use with <code>OutlineComponent</code> to render borders,
+								but the definition of "borders" in ASD is still uncertain.
+								The current <code>OutlineComponent</code> implementation tend to
+								be more like <code>GraphicsComponent</code>.
+							</p>
+							<p>
+								The current usage for <code>GraphicsComponent</code> is still uncertain.
+								Its original purpose was to indicate a Component class to be graphics-related,
+								but it might not be useful eventually.
+								It is still possible to be changed into abstract class,
+								as a superclass for underlying Components that are with intrinsic dimensions.
+							</p>
+							<p>
+								For <code>BoundsProperty</code> and <code>RectangleProperty</code>,
+								their usages are still unstable,
+								since it seems like nothing is using <code>RectangleProperty</code> while
+								always only <code>BoundsProperty</code> is propagated into computed AGIMO rectangle.
+								On the other hand, those should likely only computed once without reevaluation,
+								due to inconsistencies.
+								Also, in certain scenarios, dimensions may have to be separately computed.
+							</p>
+							<p>
+								For <code>CollapsablePane</code>, there were trials to use it or
+								even a similar implementation of <code>TogglablePane</code>,
+								but the structures are still incompatible with the current model and architectures.
+								Therefore, to better interoperate those features,
+								structures of AGIM System have to be refactored and replanned well.
+							</p>
+							<p>
+								<code>CompositeLayout</code> would be useful in several scenarios for
+								several overlapping sets of Components to be put into the same Container;
+								but maybe the structure could be improved.
+								Like, if it is better to make patterns of Layout more consistent,
+								composition should not be made into a Layout,
+								but in an alternative pattern, maybe as a special proxy.
+							</p>
+							<p>
+								<code>DimensionsProperty</code> is originally not implemented,
+								but due to wide usages of <code>IntrinsicDimensionsProperty</code> with decimal values,
+								there is still the need to implement dimensions in order to interoperate with
+								layout computations that rely on dimensions to compute exact rectangles.
+								Therefore, <code>DimensionsProperty</code> also act as a utility that help getting
+								actual dimensions when the Component only provides actual intrinsic values,
+								via <code>getOrComputeValue</code> and <code>getOrComputeRatio</code>.
+							</p>
+							<p>
+								If properties can be more separated, many Units could become finer and micro,
+								potentially improving performance.
+							</p>
+							<p>
+								If Units in the same Group can share computed properties,
+								theoretically it would improve performance but consistency would remain unknown.
+								Like when one calculates dimensions and the other calculate rectangle(s)
+								depending on the dimensions, one would depend on the other.
+							</p>
+							<p>
+								Sometimes, maybe it is better to process recomputation only when
+								any dependency is updated in actual value rather than any property
+								that may be potentially updated to improve layout updating performance.
+								Like it is possible for parent container that when the child component changed,
+								the container still remained unchanged,
+								that it should not trigger update to its further parent container.
+							</p>
+							<p>
+								There is <code>AnchorAlignmentHelper</code> for universal AGIMO alignment
+								for one rectangle with another rectangle regardless of
+								whether one can be fully contained by the other;
+								actually <code>AlignmentConfig</code> from <code>SingletonLayout</code>
+								should be unified as this pattern, but not yet done.
+								It is still unsure that whether this is enough for all possible use cases of alignment.
+							</p>
+							<p>
+								There are significant changes in Layout (<code>Layout</code>) base abstract class,
+								especially parts related to layout computation.
+							</p>
+							<list>
+								<li>
+									Previously <code>container</code> was private to
+									specify only rectangle computation shall be processed in Layout implementations,
+									but now due to structures of Units, references to ASD Handles of
+									directly relevant AGIMOs are used during layout computation,
+									so properties like <code>container</code> must be accessible within
+									Layout implementations, thus <code>container</code> has been made to protected.
+								</li>
+								<li>
+									Changing from Iterable to Sequence has greatly simplified interface
+									for being dynamic for each iteration, but there should be a contract that
+									this iteration must remain unchanged in the same frame.
+								</li>
+								<li>
+									Observer to container rectangle has also been removed
+									due to the change of computation model, this pattern has been replaced by Units,
+									so <code>layout</code> (renamed to <code>layOut</code>) has been changed to
+									return Computation Groups from just a container rectangle instance,
+									and it is a question whether there is still the need to
+									implement <code>close</code> and <code>clear</code> here.
+								</li>
+								<li>
+									Layout Computation does not actually modify anything,
+									so states in Layout should be safe from modification by layout computation.
+								</li>
+								<li>
+									In fact, during construction and processes before the first tick of a Layout,
+									all required states must have been proceeded without using deferred operation.
+									Deferred operation is applicable to only changes
+									during frames on and after the first tick of the Layout,
+									and must be used especially for operations that
+									may potentially affect any states of Layout.
+									When any deferred operation is found and completed for a frame,
+									the Layout shall be marked as updated so that
+									there may be changed states related to layout computation for this Layout,
+									so certain state changes in undermanaged components
+									should actually trigger recomputation (currently,
+									such convenient interface has not been implemented,
+									but likely could be done via ASD Handle).
+								</li>
+								<li>
+									<code>layOut</code> is made protected and there is
+									another <code>layOutInternal</code> to make sure that
+									it can be and only invoked by Layout Manager.
+									<code>layOut</code> shall not be invoked elsewhere.
+								</li>
+								<li>
+									<code>layOut</code> computes to a Sequence of Groups instead of just a single Group,
+									only just to support Composite Layout,
+									that would consist of more than one Layout and thus multiple Groups.
+								</li>
+								<li>
+									<code>render</code> is the only place where scissor testing is used,
+									but in reality, decimals shall be used and thus likely stencil buffer shall be used,
+									to also support non-rectangle clipping/masking.
+									Also, there is yet no strict rectangle range inheritance
+									and actual rectangle intersection,
+									so if there is really another component not exactly inside its container,
+									it would be rendered as "overflow", which is prohibited in this model.
+								</li>
+								<li>
+									Helper functions <code>componentNullableSequence</code> and
+									<code>componentsSequence</code> can help creating a dynamic iterator to
+									properties of components managed,
+									and <code>ComponentIterable</code> can be fully replaced.
+								</li>
+								<li>
+									Right now, helper classes like <code>ElementList</code>,
+									<code>ElementGroup</code> and <code>Group</code> are still incomplete and
+									there are still troubles when using these helpers,
+									so later those must be better defined for their functions.
+								</li>
+							</list>
+							<p>
+								Layout Computation Units (<code>LayoutComputationUnit</code>) and
+								Layout Computation Groups (<code>LayoutComputationGroup</code>)
+								are the essential elements in the entire layout computation model.
+							</p>
+							<list>
+								<li>
+									Most parameter types are basically builders of maps
+									(it may be better to use <code>buildMap</code>),
+									for the lists of dependencies and resultant properties.
+									However, for certain cases it may be better to use sets of pairs
+									of ASD Handle to Property Key for convenience,
+									since basically, it is relatively rare to use multiple Keys to the same ASD Handle,
+									as well as computation results.
+									It may even be better to use a set of Properties to
+									replace the usage of Property Map as the result.
+								</li>
+								<li>
+									Those classes are not made as data class to
+									make sure those are compared for uniqueness by instance.
+								</li>
+								<li>
+									It is still a question whether Group is necessary.
+									Its original intent was to handle cases when
+									there may be changes to components that the corresponding Units may change,
+									but yet there is no such example to validate against.
+								</li>
+								<li>
+									This is why the lambda to compute Units is named <code>conditions</code>,
+									that to rely on any states to produce corresponding Units.
+								</li>
+							</list>
+							<p>
+								There was an iteration of Layout Handle (<code>LayoutHandle</code>),
+								that was an implementation between <code>ManagedRect</code> and ASD Handle,
+								but certainly abandoned.
+								The current implementation of Layout Handle actually
+								acts more like context than a handle.
+							</p>
+							<list>
+								<li>
+									It is quite illogical for layout computation to rely on Properties
+									that are totally not related to layout,
+									but actually all of those are still ASD Properties,
+									so it is important to categorize such behaviors,
+									like how those should be legal in Layout Handle.
+								</li>
+								<li>
+									<code>Unit</code> in Layout Handle means a Unit of Layout Handle
+									specified by a specific ASD Handle of an AGIMO;
+									those are strictly read-only and intended to be used only during layout computation,
+									so it is likely meaningless to pass Layout Handle to <code>Layout.layOut</code>
+									while it is no difference from just using own ASD Handle.
+								</li>
+								<li>
+									Likely there should be a better name than <code>Unit</code>,
+									to be used avoid repeating naming for Kotlin's own type.
+								</li>
+							</list>
+							<p>
+								Layout Manager (<code>LayoutManager</code>) is the major manager
+								for the entire layout computation model.
+							</p>
+							<list>
+								<li>
+									Currently, <code>AgimoTree</code> is the only implementation of AGIMO Tree Visitor,
+									but certainly general ASD Manager would also have to implement,
+									with different details,
+									especially state equality checking should be significantly different.
+								</li>
+								<li>
+									Each time <code>AgimoTree</code> is refreshed and updated,
+									a brand-new tree is traversed to compare with the previous one;
+									only structural changes and Layouts marked as updated can be detected.
+								</li>
+								<li>
+									<code>InstancedPropertyMap</code> is a helper interface for values indexed
+									by pairs of ASD Handle to Property Key,
+									but it would not be as good as just using a data or value class for the pairs.
+								</li>
+								<li>
+									Further layout processing is done in <code>LayoutStates</code>.
+									All reachable Layouts each frame are computed as <code>LayoutNode</code>
+									with Groups stored in <code>layouts</code> by ASD Handles as keys;
+									all those Groups' dependencies are appended to <code>groupDeps</code>
+									for references to Groups to be indexed by the dependency Key pairs,
+									but this is currently not useful; there are a lot of collections (maps)
+									in <code>LayoutStates</code> because computed Layout results as Properties
+									and relevant metadata have to be cached to optimize computation.
+								</li>
+								<li>
+									The original purpose for <code>addAffectedProp</code> was to list
+									all affected Key pairs from various causes including ones that
+									are results of any removed and updated Units,
+									but its current main usage became only in <code>removeLayout</code>,
+									which could directly be merged (inlined).
+								</li>
+								<li>
+									The first <code>run</code> block is to compute Units that have not be computed from
+									Groups, and find Units to be recomputed according to <code>affectedProps</code>,
+									and the commented out part was to recompute relevant Groups by those Units,
+									so basically currently the result from <code>affectedProps</code> here is unused,
+									even no Group nor Unit is recomputed here for now.
+									Those newly computed Units from Groups are appended to collection to be processed,
+									with relevant metadata appended to corresponding maps.
+									The second <code>run</code> block repeatedly search for affected Units that
+									any dependency Units are marked to be recomputed and append those to be recomputed,
+									until no new Unit is found.
+								</li>
+								<li>
+									Actually, the first <code>run</code> block in <code>compute</code>
+									should be able to be merged into the following while loop,
+									but the main reason why this is separate was that
+									recomputation of Groups was still uncertain of condition;
+									this includes whether the pattern to recompute Groups
+									when any of their Units are marked to be recomputed, is logical in this model;
+									if it is really necessary for the while loop to follow the code pattern
+									in the previous <code>run</code> block,
+									it should have to also (re)compute Groups in the loop, but it was still not done.
+								</li>
+								<li>
+									In the second <code>run</code> block,
+									the usage of <code>affectedProps</code> could actually be localized,
+									so there is really no much use of <code>affectedProps</code>.
+								</li>
+								<li>
+									Layout changes including updated ones are handled in <code>tick</code>,
+									with updated Layouts removed and re-added,
+									so Groups are not recomputed as previously planned,
+									but refetched as brand-new ones.
+								</li>
+								<li>
+									According to the current incomplete implementation, there might be issues,
+									but yet no significant problem is found,
+									so it may be safe for this version, but not later.
+								</li>
+								<li>
+									<code>groupDeps</code> caches Groups with dependency Properties
+									indexed by the Properties, currently not useful;
+									<code>unitDeps</code> caches Units with dependency Properties
+									indexed by the Properties;
+									<code>units</code> caches fetched Units
+									(computed from <code>LayoutComputationGroup.conditions</code>)
+									by computed Groups from <code>layouts</code>;
+									<code>unitGroups</code> is a reversed map of <code>units</code>;
+									<code>results</code> caches results from computed Units directly;
+									<code>depResults</code> caches resolved computed Properties
+									from <code>results</code> indexed by Property Keys;
+									<code>depResultUnits</code> caches Units with result Properties
+									indexed by the Properties, similar to <code>unitDeps</code>;
+									the usage of <code>changedUnits</code>
+									was replaced by <code>LayoutChanges.updated</code>;
+									there are several contracts between those maps, but too trivial to be written.
+								</li>
+								<li>
+									The previous plan to compute Units was to use a forest,
+									like the three commented lines,
+									but later it was found that Kotlin coroutine would be quite useful here,
+									and used for the first time in this codebase;
+									instead, Units are transferred between two workers via two channels.
+									<list>
+										<li>
+											In the first coroutine worker,
+											relationships between all pending to be computed Units are
+											checked and recorded in <code>unitDeps</code> and <code>unitChildren</code>
+											for ascendants and descendants respectively;
+											this processing requires the information about what Properties are computed
+											by those Units from <code>LayoutComputationUnit.results</code>,
+											and stored in <code>unitResults</code>,
+											which was previously planned to be cached in <code>LayoutStates</code>
+											but ended up being not useful;
+											Units that no dependency Units have to be computed in advance
+											are directly transferred to the second worker;
+											while there is still Units not yet sent to the second worker,
+											such Units are sent when their dependency Units have been cleared
+											from the second worker, notified via the channel of computed Units.
+										</li>
+										<li>
+											In the second coroutine worker, mainly only computation of Units
+											sent in the channel queue to compute is processed;
+											the Layout Handle returns a local object specified
+											for the ASD Handle to fetch current computed Property or
+											a Property instance stored in the ASD Handle;
+											results are recorded in <code>results</code> and <code>depResults</code>,
+											while <code>depResultUnits</code> is the only usage here to check for
+											actual conflict; technically, if planned correctly,
+											there should be no need to check
+											whether the same Unit computed more than once.
+										</li>
+									</list>
+								</li>
+								<li>
+									There is something to note about Unit result resolution.
+									At the moment, it is illogical for more than one Unit to compute the same Property,
+									as well as computing a Property to overwrite the one in ASD Handle,
+									so regardless of priority, there is no chance there would be more than one source
+									or instance of Property for each Property in the same context;
+									this model is unlike general ASD handling where priority makes sense.
+								</li>
+								<li>
+									In the last block of <code>compute</code>, for each component in each Layout,
+									its rectangle would be computed as either its Rectangle Property or Bounds Property
+									(right now no Rectangle Property is computed so it would be always Bounds Property);
+									if its rectangle is changed by value, observers are triggered,
+									but observers are rarely used.
+									Also, it would likely be better to use a custom property or delegate to
+									replace usage of uninitialized property that
+									may cause some overhead introduced by exceptions.
+								</li>
+								<li>
+									<code>validateCyclicGraphs</code> planned to search for cyclic relationships
+									formed by dependencies and results, potentially using a forest,
+									but yet still not implemented;
+									however, this would be essential when cyclic relationships
+									(including self-referencing) are undefined and difficult to be debug,
+									especially when user code is possible later.
+								</li>
+								<li>
+									In each tick (by <code>tick</code> method),
+									changes are discovered by <code>AgimoTree.discoverLayoutChanges</code>,
+									and processed by removing relevant Layout Nodes and adding relevant Layout Nodes,
+									then <code>LayoutStates</code> is computed for those changes;
+									the usage of Layout Handle in this method is actually unnecessary,
+									so probably refactoring would remove this part later.
+								</li>
+							</list>
+							<p>
+								There is only a simple implementation of Menu (<code>Menu</code>);
+								event handling is similar to Screen;
+								Component ASD Handle implementation is similar to the one in <code>AbstractPane</code>;
+								there is a Handle that allows adding and removing Menu,
+								working the same as <code>MenuManager.Handle</code>,
+								but there should be more helper functions respecting the role of Menu,
+								like <code>Screen.Handle</code>.
+							</p>
+							<p>
+								Menu Manager (<code>MenuManager</code>) is quite similar to Screen Manager,
+								but simpler and dedicated to Menu;
+								for Menus, new Menus are always on the top,
+								while only specific instances of Menu could be removed
+								with no arbitrary removal possible;
+								therefore, Menus are stored in <code>LinkedHashSet</code>,
+								so that while each Menu element can be mutated independently,
+								ordering and mutation performance could still be retained.
+							</p>
+							<p>
+								There are specific usages of Menus,
+								like context menus, overlay menus, dropdown menus, and so on;
+								general menus that are part of a Screen should be made as Panes instead;
+								a Menu could contain arbitrary content, with no specific style of "frame" enforced,
+								so the content boundaries may not always be the exact boundaries of a Menu,
+								but the boundaries of a Menu should be minimal such that all its content is enclosed;
+								the current implementation of ASD Handle for Menus is still unstable,
+								that is no much difference from the one for Components,
+								but technically it should be significantly different, like the one for Screens.
+							</p>
+							<p>
+								Each <code>Screen</code> includes a Menu Manager on its own for Menus in its own scope,
+								but with a lower level than global level Menus;
+								Handle can only add and remove Menus in the scope of the Screen or in the global level,
+								but likely there should be more helper methods like controlling Screens;
+								however, Menus are always on top of Screens in their scopes,
+								but potentially occasionally in specific scenarios interactions
+								may still be possible with the Screens underneath.
+							</p>
+							<p>
+								Screen Manager (<code>ScreenManager</code>) is responsible for the top manager
+								for AGIM System, to manage all Screens and top-level Menus;
+								Menus are still managed in a Menu Manager,
+								but still exclusively dedicated to this Screen Manager;
+								Screens are stored in <code>ArrayDeque</code>,
+								so that Screens stack on the other in strict order
+								without arbitrary insertion and removal of any Screens;
+								explicitly storing ASD Handles is actually pointless
+								when <code>screens</code> could be directly iterated for ASD Handles;
+								in fact, rectangles would be better managed in Layout Manager,
+								which is responsible for layout computation,
+								instead of Screen Manager or likewise,
+								but Screen Manager is responsible to manage ASD Handles,
+								so it is still quite difficult to say what would be better at this stage;
+								the Handle implementation could operate the Screen stack for additions and removals,
+								as well as managing via Handle of Menu Manager.
+							</p>
+							<list>
+								<li>
+									Technically, maybe it is possible to avoid using <code>observeRect</code>
+									in <code>ScreenAsdHandleImpl</code> but directly update the Properties
+									in the window listener by iterating <code>screens</code>;
+									whether there is still the need to trigger observers is still a question
+									when this model is still indefinite about how and when observers shall be used.
+								</li>
+								<li>
+									Also, there may be logical design incompleteness when there is a need
+									to throw an exception for "unsupported operation",
+									so <code>AsdHandle.rect</code> may have to be refactored better,
+									such that those for Components could still be updated by Layout Manager.
+								</li>
+								<li>
+									MUI Interoperability Interface (II) (<code>MuiIoI</code>) is used as
+									an object of relevant handles and systems for processing Update events,
+									likely this class may be refactored to improve the interface for better structures.
+								</li>
+							</list>
+							<p>
+								Maybe somehow it would be good to refactor Menu and Screen appending functions
+								into using factories to improve the interface, but possibly the complexity may increase.
+							</p>
+							<p>
+								ASD Handles may better be made as factories for constructor parameters to
+								avoid misputting unsuitable instances and overloading or variants of parameters;
+								also, since ASD Handles rely on parent instances without definite relationship,
+								it is impossible to initialize such instances by their own,
+								and ASD Handles cannot be solely used to construct an AGIMO Tree.
+							</p>
+							<p>
+								ASD Handle (<code>AsdHandle</code>) is often used as an identifier to
+								distinguish data associated with an AGIMO from other AGIMOs,
+								but it was designed to store general ASD data about a specific AGIMO,
+								like ASD Properties (as <code>AgimoPropertyMap</code>) and computed rectangle.
+							</p>
+							<list>
+								<li>
+									Currently ASD Handle is only used for ASD-related data and tasks,
+									but it is unsure that whether there would be usage out of this scope to
+									even generalize this class.
+								</li>
+								<li>
+									Subclasses of ASD Handle were planned to handle variations of implementations,
+									but yet there is no handling, even implementations are done in AGIMOs;
+									most likely those classes should instead be sealed and
+									with a reduced visibility for constructors as internal.
+								</li>
+							</list>
+							<p>
+								The original plans for ASD include that there may be
+								ASD Intermediate Representation (IR) being processed from Ferricia and
+								AGIMOs and Layouts rely on those ASD IRs to configure themselves
+								via registered ASD Processors (<code>AsdProcessor</code>);
+								before ASD IRs are implemented, it was planned to directly configure AGIMOs
+								and Layouts via default configurations identified by AGIMO Tree structures
+								set in ASD Processors for those instances;
+								however, this was still not yet done as ASD at this stage is still
+								indefinite and complicated to be implemented without proper planning of structures,
+								especially when the current plans are incomplete about such parts,
+								so classes like <code>AsdProcessor</code>, <code>AsdManager</code> and
+								<code>AsdIr</code> remained unimplemented;
+								classes like <code>MenuStyles</code> and <code>ScreenStyles</code>
+								planned to be stubs of ASD results, but those may be unnecessary
+								if ASDs are directly configured via ASD Processors
+								without intermediate holders other than ASD IRs.
+							</p>
+							<p>
+								Insets (including implementations like <code>InsetsF</code> and <code>InsetsD</code>)
+								class is only used in Absolute mode of Singleton Layout,
+								but mostly insets would usually be used with rectangles for box computations.
+							</p>
+							<p>
+								there are also more utility helpers added to Rectangle classes
+								(including <code>RectangleD</code> and <code>RectangleI</code>), like type conversions,
+								arithmetic operations with Insets and creation of instances
+								by a few parameters that are not the default constructor parameters;
+								to interoperate with interaction algorithms,
+								<code>RectRange</code> has been made to support more utilities to facilitate well,
+								surrounding just a simple <code>Rectangle</code> class.
+							</p>
+							<p>
+								<code>RectStParams</code> class is a helper to calculate transform matrix parameters
+								specifically for scaling and translation,
+								from transition (<code>fromRects</code>) and
+								algorithm for bar scaling (<code>withScale</code>);
+								then, it can be used to apply on <code>GeneralTransform</code>.
+							</p>
+						</content>
+					</section>
+					<section title="Implementations">
+						<content>
+							<p>
+								This sections describes the implementations of AGIMOs in the current application.
+							</p>
+							<p>
+								For <code>GameplayScreen</code>, originally it was quite simple,
+								but now it consists of over a thousand of lines.
+								Originally there is no filtering, only simple sorting is done each time rendering.
+								The original hotkeys except moving keys are then
+								scoped by a condition block with a toggle.
+								For environment objects, simple cubes with three color variants are still used,
+								but this pattern should be changed in the next version to
+								greatly enhance types of objects to test with.
+							</p>
+							<p>
+								Progression monitoring and <code>WorldInitScreen</code> are also implemented;
+								<code>ProgressBar</code> in <code>ResourceLoadingScreen</code> has also been changed
+								into using a unified <code>ScaledBarComponent</code>.
+							</p>
+							<p>
+								Progression in <code>ResourceLoadingScreen</code> has also been changed
+								from linear into quadratic, though still not backed by an actual progress;
+								however in reality, quadratic animation transition would be better than
+								quadratic transform of values,
+								so the method would still have to be changed in production.
+							</p>
+							<p>
+								A new <code>WorldCreateScreen</code> has been inserted after
+								<code>ResourceLoadingScreen</code> to configure world settings before
+								initialization in <code>WorldInitScreen</code>.
+							</p>
+							<p>
+								There is no plan with <code>TitleScreen</code> in Alpha,
+								but certainly it would be implemented in Beta;
+								however, likely <code>WorldInitScreen</code> and <code>GameplayScreen</code>
+								would still be implemented but possibly would only be used in demo framework.
+							</p>
+							<p>
+								Initialization of <code>WorldInitScreen</code> and initialization
+								of <code>GameplayScreen</code> should actually be separated and
+								reorganized from <code>GameplayScreen</code>,
+								for clear responsibilities in different stages;
+								currently, <code>WorldInitScreen</code> is created and added during
+								the actual instantiation of <code>GameplayScreen</code>
+								while the deferred initialization of <code>GameplayScreen</code>
+								is done in the close event of <code>WorldInitScreen</code>;
+								however, objects like agent would become difficult to
+								manage across different stages wisely, so a good strategy would be required.
+							</p>
+							<p>
+								Tentative solution for <code>ChunkManager</code> has been added,
+								a single Octree of Void Geoms by graphical AABBs for each 512 units;
+								however, actual implementation for <code>ChunkManager</code>
+								should include both graphical and physical parts of an object,
+								for extensive usages of chunks.
+							</p>
+							<p>
+								Rendering camera space is determined by <code>setCameraSpace</code>
+								when the depth has been defined by the rendering distance
+								from top level to the bottom level,
+								but the depth in the camera is still not fully aligned to the original plan,
+								that depth should be exactly aligned to the y-axis.
+							</p>
+							<p>
+								A good way to synchronize states and modifications across
+								frontend and backend of World is still difficult;
+								right now, a <code>Ymir</code> builder is passed to backend to
+								receive <code>YmirAgent</code> to instantiate the <code>Ymir</code>,
+								while <code>Ymir</code> is still continuously needed during executing,
+								for instantiation of new projectiles;
+								a queue of <code>WorldCommand</code>s is used to execute on backend from the frontend.
+							</p>
+							<p>
+								The bottom most Layout in <code>GameplayScreen</code> is
+								the <code>GameplayRenderer</code> of the world, then the top-right button,
+								top-left control panel, bottom-right tracking panel, and mouse debug tracking layer.
+							</p>
+							<p>
+								In the top-right panel, the first button is query to values
+								that have already been queried as before,
+								but still only printing to standard output yet without a log directly in application;
+								the second button only resets the velocity of the main Body,
+								there is still yet no reset to position;
+								this is also the first usage of Menu as anonymous object of Column Layout of buttons,
+								but the key event should instead be direct listener to a context state.
+							</p>
+							<p>
+								In the top-left control panel, most of the options are toggles and sliders;
+								the entire panel is made of two Column Layouts in a Row Layout,
+								but for better usage it should be a Grid or Table,
+								just there is yet no implementation for those;
+								"Legacy Hotkeys" is a toggle for the hotkeys that have been scoped by a condition;
+								"Mouse Debug Tracking" is a toggle for the mouse debug tracking layer;
+								certain options are just the replacement for hotkeys, including "Gravity Influence",
+								"Friction Mode" and "Zoom Level",
+								while certain options are interpolation sliders with value mapping,
+								including "Gravity (-y)" and "Friction (Limited mode)";
+								there are as well new options, "Speed Factor" and "Acceleration Factor"
+								to control maximum speed and acceleration factor respectively,
+								with base values changed from a square of pi to pi;
+								other options are tracking toggles, projection options and axis helper toggles;
+								most of these contents are still using the same styles, like all texts are in white,
+								but actually more variations would be better;
+								some of these can be better simplified if old hotkeys are completely removed.
+							</p>
+							<p>
+								<code>update0</code> was nearly the same as the old <code>update</code> function,
+								but it should actually be refactored;
+								somehow maybe some key inputs should be changed into using event listeners.
+							</p>
+							<p>
+								In the bottom-right tracking pane,
+								possibly this is the first instance of dynamic layout updating;
+								the first row is world update ticks per second (TPS) and
+								time used in the last tick expressed in Time Per Tick (TPT).
+							</p>
+							<p>
+								For axis helpers, there are line helpers that are aligned with
+								world axes and the center of main character, but yet too thin;
+								plane one is kind of implemented,
+								but it is currently hard to realize an optional option for plane depth;
+								technically those should be affected by shadows but somehow not,
+								though it is a question whether it should;
+								besides, there should be other means to determine relative locations of
+								other objects to the main character, as those axis helpers may not be useful enough;
+								there is also a minor issue that when helpers are being toggled,
+								the discarded resources are actually not cleaned up,
+								but that would be another issue to tackle later.
+							</p>
+							<p>
+								In the mouse debug tracking layer,
+								there are tracking path lines and coordinates of mouse as a tooltip;
+								directly fetched positions from SDL are painted in orange while data obtained
+								by pointer movement events are painted in green, but by experiment,
+								orange ones are always more accurate than green ones;
+								therefore, by this, movement events should not be used,
+								but it is yet unsure that whether mouse events could be
+								more frequent than screen update frequency;
+								the second row is the real-time position of the main character;
+								the third row is the real-time velocity of the main character;
+								the four row is still not yet done but planned to be the instantaneous force and
+								acceleration exerted on the main character in real time,
+								but its usefulness and feasibility to be implemented are unknown;
+								there should be a way over using reflection,
+								maybe with a class, and certain functions should be more optimized.
+							</p>
+							<p>
+								World (creation) options should actually be separated from GUI classes,
+								but it is currently placed into <code>WorldCreateScreen</code> to
+								simplify the code in Alpha.
+							</p>
+							<p>
+								There should be separated pipelines for resources in graphics and physics parts,
+								together managed by a unified representative entity in a broad world,
+								which shall later be defined and planned;
+								like a representative should hold a physical model and a grpahical model
+								where both of them are resource holders to underlying resources managed
+								by their own resource managers.
+							</p>
+							<p>
+								The current architecture for <code>Ymir</code> and <code>YmirAgent</code>
+								is quite chaotic as resource management is not well organized;
+								then there would be no need for several <code>wrap</code> and <code>gen</code>
+								functions for each type of entity.
+							</p>
+							<p>
+								Currently there is a separate collection for interactive geoms,
+								but those should be better managed by a dedicated manager
+								without having to use locks outside,
+								and those would better be queued to avoid locking.
+							</p>
+							<p>
+								Technically, it is quite difficult to track progress every bit
+								as a fraction of total progress,
+								but usually it would be by completeness of generation for each chunk;
+								yet, all chunks in a region are generated at once,
+								but it should better be generated on demand;
+								also, world creation should likely be separated from the World class,
+								including the main progress bar, and each chunk would have its own progress.
+							</p>
+							<p>
+								For the original world of random cubes,
+								it is however still unclear of positions and relative locations of
+								objects even when shadows are implemented;
+								it is possible that this configuration may not be suitable in demonstration testing.
+							</p>
+							<p>
+								Technically speaking, it is not that suitable to use Octree for tiles or
+								those entities that are fixed in a location, but for mobile entities;
+								there shall be different strategies used for different situations
+								between mobile and non-mobile objects;
+								also there shall be a good strategy to handle objects
+								that are across chunking boundaries,
+								like using positions of center and reasonably far thresholds to
+								tolerate differentiation imposed by neglect of consideration of extended dimensions
+							</p>
+							<p>
+								The string of FPS should actually be a part of overlay instead of gameplay rendering,
+								but for now just simplified.
+							</p>
+							<p>
+								There would be no much difference for <code>LaunchScreen</code>,
+								though the actual image(s) would be different.
+								The layouts would be different but the visual effects should be similar,
+								except that actual contents and presentation may differ
+								depending on how the logo(s) would be.
+								It is also possible that the logo(s) may be animated,
+								causing the used Components to be different.
+							</p>
+							<p>
+								In <code>ResourceLoadingScreen</code>,
+								currently the progression is a fixed animation
+								without any resources actually be processed,
+								but in fact, it is quite difficult to express staged progressions as
+								simple mathematical correlation when there is an actual progression implemented.
+							</p>
+							<list>
+								<li>
+									It is still, however, possible to use a uniformly chunked blocks to
+									express progression in stages with more detailed progression(s)
+									of the stage in separate bar(s),
+									if information expression accuracy is considered as a priority.
+								</li>
+								<li>
+									The logo for this screen should be the main game logo, maybe the main logo,
+									the project logo or Orryx logo;
+									this logo should be in the same level as the application program logo.
+								</li>
+								<li>
+									The current layout is nearly the simple translation of the previous version,
+									but this should be better adapted to the new layout system,
+									though it is actually quite difficult to center it well
+									while not fixing an overall rectangle.
+								</li>
+								<li>
+									In general, a progress bar may not always be with a given background,
+									but potentially with another set of borders and background, separately managed.
+								</li>
+							</list>
+							<p>
+								<code>TitleScreen</code> is now still not yet implemented but
+								shall be used and implemented in Beta for the main screen with basic functionalities,
+								which shall later be discussed, considering the position of Orryx.
+							</p>
+							<p>
+								<code>WorldCreateScreen</code> currently is quite simple,
+								there are only fixed text and entries of text and options in buttons.
+							</p>
+							<list>
+								<li>
+									Ideally, those buttons should be select dropdown,
+									but currently it is still complex and troublesome to implement,
+									so simple switching buttons are used instead.
+								</li>
+								<li>
+									Such builder-like pattern would be common in such form-like menus,
+									that each option is updated for each entry.
+								</li>
+								<li>
+									Currently, there are only a few limited options,
+									but those are normally not enough to be comprehensive for
+									most features and functionalities;
+									therefore, in the next Alpha, more various options should be available here.
+								</li>
+							</list>
+							<p>
+								<code>WorldInitScreen</code> is probably the first usage of a screen with
+								background processing and progress bar with associated processing tracking.
+							</p>
+							<list>
+								<li>
+									This is still using an older way to create the outlined bar
+									by using a rectangle with the same color as background color,
+									but this approach is quite illogical,
+									and actually <code>BorderedPane</code> should be used if it is usable.
+								</li>
+								<li>
+									Also, it is likely not necessary to encapsulate all contents
+									in a single fixed bounds from (0, 0) to (400, 200)
+									(even <code>SizedPane</code> is used for non-graphics Components),
+									but instead leveraging layout features and functionalities to
+									design a better form that fits the screen;
+									this was done to simply transit from older system to newer system;
+									thus, it is likely not needed to use <code>ObjectFit</code> for
+									the those objects but only the image.
+								</li>
+								<li>
+									If color inheritance is implemented,
+									there is no need for <code>onAlphaChange</code> here to synchronize text color,
+									whose system when completely implemented should also
+									be affected by a unified system of color filtering.
+								</li>
+								<li>
+									It is still hard to say whether there is a better pattern
+									than using <code>World.ProgressBar</code>.
+								</li>
+							</list>
+							<p>
+								Later, input masking should actually be done, but not necessarily in Alpha.
+								Maybe there should be a better pattern than using trigger keys and
+								action callbacks with another condition checking,
+								but certainly the usual <code>{ true }</code>
+								trigger condition could be better simplified;
+								also, the necessity of having trigger conditions is still unknown.
+								Still, most of the cases, it should be more common for one trigger to one reaction only,
+								so using this complex pattern may be unnecessary.
+							</p>
+						</content>
+					</section>
+					<section title="AGIM System">
+						<content>
+							<p>
+								Several classes like <code>AbstractPane</code>, <code>Container</code>,
+								<code>Menu</code>, <code>Screen</code> and <code>ScreenManager</code>
+								have also become more complete than before;
+								<code>MenuManager</code> has also been implemented.
+							</p>
+							<p>
+								AGIMO operation queuing has been more widely used, that queuing became more useful;
+								to prevent concurrent modification,
+								each tick only processes all queued operations in the last tick determined by the size;
+								in order to indicate there is change in layout via operation,
+								operations must be queued by using <code>Layout.operate</code>.
+							</p>
+							<p>
+								Screen Manager and Menu Manager operation queues now use a few parameters to
+								invoke an initialization, but it would be better to consider
+								whether there is more convenient method to simplify this interface.
+							</p>
+							<p>
+								<code>ButtonComponent</code> is just a simple wrapper with
+								<code>MouseCtxStates.listenRectFullClick</code>,
+								that a lot of similar interactive Components would use;
+								however, this <code>ButtonComponent</code> is more like a Pane
+								that can be used flexibly, but a Pane is in fact a Component as well.
+							</p>
+							<p>
+								<code>CheckboxComponent</code> is a specialized interactive Component,
+								but if it can be made into non-Pane,
+								a general abstract class that supports putting drawable contents in private scope,
+								may be better.
+							</p>
+							<p>
+								However, it is still good to consider that whether those Components
+								other than buttons should really use full button click cycle instead of
+								only detecting "just down" events.
+							</p>
+							<p>
+								There are actually several styles of code:
+							</p>
+							<list>
+								<li>
+									The original one is to put configuration object in constructor parameter,
+									and an updating configuration object in a function as parameter.
+								</li>
+								<li>
+									The newer one is using a configuration lambda to shorten the amount of
+									code due to qualification,
+									and an updating lambda on a receiver of the updating environment object.
+								</li>
+								<li>
+									The latter would actually be more convenient and elegant,
+									so likely in the future most of the code would be in this style.
+								</li>
+							</list>
+							<p>
+								For slider value mapping, there are several variations implemented,
+								but only linear and linear exponential are used.
+							</p>
+							<p>
+								Currently, the main usages of <code>GeomComponent</code> are background colors,
+								but to support variant forms of background,
+								it would be better not using fixed-ranged geometries like -1 to 1,
+								but direct mapped from the laid out rectangle;
+								in certain scenarios, most cases the source geometries
+								would be in a fixed dimensions as intrinsic dimensions of graphics.
+							</p>
+							<p>
+								Technically, intrinsic dimensions could be in decimals
+								if images are not directly from bitmaps,
+								so the values should not be limited to unsigned integers, but positive decimals.
+							</p>
+							<p>
+								It is possible to merge <code>GeomComponent</code>
+								into <code>DrawablesComponent</code>,
+								but both serve for different purposes to begin with.
+							</p>
+							<p>
+								<code>SpriteComponent</code> may be renamed to <code>ImageComponent</code>
+								or <code>PictureComponent</code> depending on what would be done;
+								however, the properties between bitmap and vector images would be quite
+								different and may be difficult to be unified here.
+							</p>
+							<p>
+								<code>OutlineCompoennt</code> would actually be useless unless
+								it is used for overlay outlines;
+								otherwise, a better strategy should be used for <code>BorderedPane</code>
+								such that geometries are separately handled surrounding the center content component.
+							</p>
+							<p>
+								The original plan to <code>CanvasComponent</code> is to serve as a general component
+								that any 2D and 3D geometries can be drawn here with a specialized pipeline,
+								but those should actually be separated,
+								and its usage would remain unknown in the near future.
+							</p>
+							<p>
+								It is possible that <code>IntrinsicRatioProperty</code> is actually meaningless,
+								and all should be actual dimension values instead.
+							</p>
+							<p>
+								<code>ScaledBarComponent</code> is made as an open class to support usage of
+								this as a simple bar without being interactive;
+								with the base class, most applications of progress bars could be directly used.
+							</p>
+							<p>
+								Originally there was only <code>SliderComponent</code> with both
+								foreground and background bars implemented at once;
+								but later separated and <code>RectStParams.withScale</code> is implemented to
+								manage scaling.
+							</p>
+							<p>
+								<code>ScrollPane</code> would likely not used nor implemented in Alpha,
+								but there are plans with it, especially that it may be heavily used in Beta
+								while contents are clipped when outside the boundaries of their Components;
+								it is possible that there would be a simple helper to create <code>ScrollPane</code>
+								that would optionally enable scrolling depending on spaces,
+								so that a more universal Container could be used over just <code>SimplePane</code>.
+							</p>
+							<p>
+								The implementation of <code>SequenceLayout</code> became more complete
+								and basically usable,
+								but <code>FlexibleBoxLayout</code> is still not implemented as it is still not yet used;
+								currently, this is the only usage of Layout <code>Element</code>s,
+								but this pattern could still be significantly improve,
+								especially when there may be variations of configurations that
+								may be better constructed in a configuration lambda pattern;
+								currently all usages are with intrinsic information populated,
+								but it is a point to note when working on layout computations,
+								about whether to consider content dimensions on every scenario
+								or how they shall be considered.
+							</p>
+							<list>
+								<li>
+									There are sometimes basic gaps and paddings used with <code>SequenceLayout</code>.
+								</li>
+								<li>
+									It may be better to specialize content directions rather than
+									relying on axial directions every time.
+								</li>
+								<li>
+									It is quite meaningless to declare a unified <i>default</i> configurations
+									for all scenarios, but an optional default configuration for
+									a single instance of <code>SequenceLayout</code>
+									(error if a default is required while not configured instead).
+								</li>
+								<li>
+									In production, properties and features of <code>SequenceLayout</code>
+									could refer to implementation of <code>FlexibleBoxLayout</code>,
+									which shall be more mature and complete.
+								</li>
+								<li>
+									<code>ColumnLayout</code> and <code>RowLayout</code> are mostly similar
+									except that the ways to handle axes are reversed.
+								</li>
+								<li>
+									Technically there is no performance variation between using <code>vararg</code>,
+									a <code>Collection</code> or a builder,
+									but usually the latest would flavor the most for most scenarios,
+									especially in syntax;
+									also, it is usually illogical to use an empty <code>SequenceLayout</code>,
+									so it is necessary to define the exact behaviors for such scenarios
+									or simply throwing an exception;
+									this would also be useful when defaults are provided by config and
+									should to be populated during construction, simplifying the interface.
+								</li>
+								<li>
+									There was a thought to split computations of individual elements,
+									but it is nearly impossible when properties and
+									dependencies between Units are not well made.
+								</li>
+								<li>
+									Currently there is only cross axis alignment is implemented,
+									but it is just a basic feature,
+									and the way to handle configurations has to be reviewed later.
+								</li>
+							</list>
+							<p>
+								<code>SimplePane</code> is the most commonly used Pane,
+								as a simple wrapper with a given Layout.
+							</p>
+							<p>
+								<code>SingletonLayout</code> should be the most commonly used Layout to
+								lay out a single Component in its Container.
+								However, some configurations should be quite common in elements in other Layouts,
+								so it is still a question whether there should be
+								another class to unify such configurations,
+								including alignment, padding, scaling, stretching, etc.
+								Also, it should be possible to combine several compatible configurations
+								in just one Layout without repeatedly wrapping multiple <code>SingletonLayout</code>
+								and <code>SimplePane</code> instances;
+								mostly this is used together with <code>SimplePane</code>.
+							</p>
+							<list>
+								<li>
+									Configurations of this Layout mostly shape its Component according to
+									the shape of its Container with certain offsets or scales,
+									and thus are quite questionable;
+									in most scenarios, contents do not scale with container size
+									but are positioned within the space,
+									so there are variations between different patterns
+									(different property relationships),
+									and thus possibly categorizing may be necessary.
+								</li>
+								<li>
+									Auto is the newest mode added to handle CSS-like inset
+									inducing algorithm to avoid relying on Absolute mode;
+									also, it is infeasible to specify all insets every time
+									if the content would scale depending on the given size.
+								</li>
+								<li>
+									Sole is the previous mode added before Auto,
+									but useful to scale based on known dimensions of the component
+									rather than the container,
+									but it is actually tedious to use this with an argument of 1.0
+									as such properties should be the same without this transitional Layout;
+									currently, the only usage of it is in <code>ButtonComponent</code>
+									that acts as a wrapper Pane of an inner Component,
+									so likely this is unavoidable if the Pane should be the same as the inner Component.
+								</li>
+								<li>
+									Relative is the mode to scale based on the dimensions of its container,
+									so this is rarely used, especially that Compute is still not used,
+									which serves for advanced Layout dimension computations;
+									however, <code>ObjectFit</code> would be the most useful here,
+									as adapted from <code>object-fit</code> in CSS;
+									Scaled is rarely used, so its purpose is actually quite a doubt.
+								</li>
+								<li>
+									Alignment (<code>AlignmentConfig</code>) is used only
+									when the mode does not specify any position in the axes.
+								</li>
+								<li>
+									To consider them overall, actually other than <code>ObjectFit</code>,
+									all those modes could be fragmented for each axis
+									for more fine-grained configurations.
+								</li>
+								<li>
+									<code>SingletonLayout</code> should actually adapt builder pattern for
+									config as those classes' names are quite long when qualified.
+								</li>
+							</list>
+							<p>
+								<code>SizedPane</code> is a simple wrapper of an unsized Component to
+								provide the sizing information and lays out the Component,
+								but for better compatibility,
+								this should better be using decimals and
+								not using the intrinsic properties designed mainly for media.
+							</p>
+							<p>
+								<code>SliderComponent</code> and <code>TrackBarComponent</code> serve for
+								the similar purpose to input or control with a fixed set of values,
+								but with different appearance;
+								<code>TrackBarComponent</code> is not yet implemented as
+								currently there is no usage of it,
+								but this would be similar to usual audio volume control;
+								<code>SliderComponent</code> is as like such controls more commonly seen in games,
+								with an extra background based on <code>ScaledBarComponent</code>;
+								note that <code>SliderMode</code> value handling and mouse interaction
+								should work similarly across those two variations,
+								so those may be unified later;
+								it is undefined when <code>fraction</code> is not assigned,
+								where it must be initialized for any usage,
+								and it is difficult to populate a universal default value.
+							</p>
+							<p>
+								For slider modes, there are points and ranges,
+								where points are uniformly distributed data points to be mapped to actual data values
+								while ranges are numeric ranges of values with mathematical transitions
+								in different scaling in decimals.
+							</p>
+							<p>
+								There is actually basic implementation of <code>TrackBarComponent</code>
+								but incomplete especially for decorators;
+								basically, there would be two modes of appearance,
+								either a single bar just like volume controls,
+								or segmented bars split by the position of handle;
+								it is possible that this may not be used in Beta core application.
+								This contains a variation of constructor pattern that
+								the config object is used only during construction to
+								initialize and compute other properties in details.
+							</p>
+							<p>
+								There would be a form control helper to include various form control
+								Components while providing callbacks, but likely not implemented in Alpha.
+							</p>
+							<p>
+								<code>AbstractPane</code> shall be the only direct subclass of
+								<code>Container</code> with <code>Component</code>;
+								this is controlled since <code>Container</code> is sealed.
+								This is a special AGIMO as it plays the role of being a Component
+								while being a Container, so special care is done to make sure it covers both;
+								in the body of <code>AbstractPane</code>, the code is mainly for Container,
+								which contains a Layout (as <code>layout</code>).
+							</p>
+							<p>
+								It is a question whether there should be a better way to
+								instantiate a brand-new <code>AsdHandle</code>,
+								but it is unavoidable to use an access to manager,
+								which is done using its own <code>AsdHandle</code>
+								stored in superclass <code>Component</code>.
+							</p>
+							<p>
+								In the current design, a <code>Component</code> does not aware of
+								its <code>Container</code> or <code>Layout</code> by itself, for encapsulation,
+								so it is crucial for the parent to control meta behaviors of
+								their <code>Component</code>s (currently via <code>AsdHandle</code>).
+							</p>
+							<p>
+								The design of Layout class structures is still experimental, especially the parts where:
+								how a Layout's Components shall be updated,
+								and how those Components shall be managed
+								(currently with <code>components</code> Property and iteration over it).
+							</p>
+							<p>
+								AGIMO Properties (<code>AgimoProperty</code>) are actually effective and meaningful
+								only in the ASD model, but named as "AGIMO" to suggest that
+								those Properties are strictly associated to any single AGIMO instance,
+								though naming may still have to be revised;
+								there generally are normative requirements for those Properties,
+								that those must be immutable and comparable by equality.
+							</p>
+							<list>
+								<li>
+									The previous iteration of <code>AgimoPropertyMap</code> was to extend a Mutable Map,
+									but it turns out that type inference would be a huge issue,
+									and it may lead to undefined behaviors.
+								</li>
+								<li>
+									Most functions in <code>AgimoPropertyMap</code> are just variations of
+									what a standard Mutable Map contains;
+									there is also a method to get an immutable view of it in a standard Map,
+									which does not need any type checking in keys or values, nor should one do;
+									<code>getProperty</code> is an exception here to comply with compiler type checking,
+									while this should only be algebraic.
+								</li>
+								<li>
+									Right now, observer in <code>AgimoPropertyMap</code> is still unused;
+									the concept of observers was established before
+									the establishment of current model of layout computations,
+									so for now, its use became unknown when AGIMO Properties are only
+									read and processed only in the ASD model;
+									also, this would become meaningless in the model of layout computation
+									when only strict equality shall be checked.
+								</li>
+								<li>
+									For a more complete model for ASD, likely there should be
+									other attributes or properties that are also associated with an AGIMO,
+									like AGIMO Properties,
+									which currently are only used in the context of layout computation.
+								</li>
+							</list>
+							<p>
+								AGIMO Tree Visitor (<code>AgimoTreeVisitor</code>) is a tree traversal walker of
+								all AGIMOs reachable and linked from each Screen as from
+								the stack of Screens managed by the Screen Manager,
+								and a temporary immutable tree of all nodes of traversal may be
+								created once by instantiating <code>RootNode</code>,
+								which is currently stored only in Layout Manager and
+								used across two consecutive frames for each fetch per frame.
+							</p>
+							<list>
+								<li>
+									All nodes in the trees are compared for equality to find any changes,
+									so the nodes must check for equality by references,
+									where internal states shall be marked as updated in another way;
+									those classes are incompatible with data classes,
+									so equality methods are manually handled.
+								</li>
+								<li>
+									This could be inefficient if an entire tree is traversed each frame
+									when there are more than hundreds or thousands of AGIMOs,
+									so it is possible that an optimized method may be introduced later.
+								</li>
+								<li>
+									Actually, it seems like there is no need for <code>ScreenTreeVisitor</code>
+									and <code>MenuTreeVisitor</code> interfaces when there is actually
+									an on-demand iterator type, though still uncertain for the design.
+								</li>
+							</list>
+							<p>
+								There are several changes to Component (<code>Component</code>)
+								class due to the change of layout computation model.
+							</p>
+							<list>
+								<li>
+									ASD Handle has basically replaced the role of <code>ManagedRect</code>,
+									which the computed rectangle is instead stored inside directly in ASD Handle.
+								</li>
+								<li>
+									There was an iteration of `LayoutHandle` before ASD Handle,
+									but actually not only layout computation requires a handle but also general ASD;
+									also, it was intended to be assigned by Layouts directly
+									for each time an assignment to a Layout is made,
+									but this pattern would not be stable for general ASD usage.
+								</li>
+								<li>
+									It is, however, still possible to recreate this pattern inside ASD Handle,
+									but it would be a significant change to the current structure;
+									this could be beneficial to avoid having to assign a new ASD Handle instance
+									every time in user code, but manage such internal meta states by Layouts,
+									but it is still unsure how ASD should be handled by ASD Manager here
+									(if considering the current structure,
+									ASD would be meaningful only when the AGIMO is reachable in the Tree).
+								</li>
+								<li>
+									<code>update</code> has been made to open to allow overriding
+									by <code>AbstractPane</code>,
+									but has to strictly be internal to disallow other overrides.
+								</li>
+							</list>
+							<p>
+								There are also significant changes to Container (<code>Container</code>) class.
+							</p>
+							<list>
+								<li>
+									A Layout instance must be present (as <code>layout</code>),
+									so even a Container is logically empty, a Layout shall still be assigned.
+								</li>
+								<li>
+									An ASD Handle replaced the original <code>ManagedRect</code>,
+									but actually the instances should be quite different from ones for Components;
+									Containers except Panes shall have specially managed rectangles
+									(yet not fully complete).
+								</li>
+								<li>
+									Current rendering pipeline is still capped to monitor refreshing rate,
+									so a value like <code>targetFps</code> is still not yet used for now.
+								</li>
+							</list>
+						</content>
+					</section>
+					<section title="Framework">
+						<content>
+							<p>
+								<code>gfx</code> package has been moved to <code>mui.gui</code> to
+								clearly separate GUI-related classes from other MUI classes,
+								so other packages like <code>agim</code> and <code>asd</code>
+								are also under <code>mui.gui</code>,
+								where other non-GUI-related parts are under other places under <code>mui</code>.
+							</p>
+							<p>
+								Render System (<code>RenderSystem</code>) handles all rendering tasks
+								on the canvas of the main window.
+							</p>
+							<list>
+								<li>
+									Managers related to text rendering are also kept in this class,
+									but font management should actually be resource management,
+									which is out of scope of this class.
+								</li>
+								<li>
+									All shaders related to 2D rendering are also stored here,
+									but likely there should be a dedicated manager for shaders to
+									better manage rendering tasks between different types of rendering.
+								</li>
+								<li>
+									The Handle of Render System allows operations related to rendering,
+									but outside scope of rendering processing,
+									which would rely on <code>render*</code> methods;
+									the <code>render</code> method is still undecided for the use,
+									like how individual rendering elements should be
+									rendered via a particular interface.
+								</li>
+								<li>
+									Classes of <code>ScissorSession</code> and <code>DepthTestSession</code>
+									are actually quite unnecessary when they are untouched by
+									parameters of helper methods, so this could be one to note in designs.
+								</li>
+								<li>
+									For clear color, such attributes should likely be handled through ASD,
+									with a universal and unified way to handle this kind of global settings;
+									for example, when several Screens stacking set the same attribute,
+									how the final value be determined or how the behavior should act like.
+								</li>
+								<li>
+									<code>newGameplayScreen</code> is unavoidable to be defined here,
+									as it relies on <code>Canvas3d</code> managed by Canvas from Render System,
+									but verbosity could somehow be improved.
+								</li>
+								<li>
+									Besides, values like texture handles and shader handles
+									could be encapsulated by a class to avoid unexpected usage,
+									while there is no yet good management for those resources like textures.
+								</li>
+							</list>
+							<p>
+								Most patterns for <code>HandleImpl</code> should actually be avoidable
+								by using just a single inner class with internal constructor,
+								so there is no need to duplicate the same function signatures.
+							</p>
+							<p>
+								All graphics-related managers are all stored in GUI Manager (<code>GuiManager</code>),
+								where one may depend on one other.
+							</p>
+							<list>
+								<li>
+									<code>proceeded</code> was planned to be run only once to
+									initialize all ASD Processors, but actually it should still be run per frame
+									as ASD processing would likely be updated whenever there may be significant changes
+									in layout structures or any relevant attributes.
+								</li>
+								<li>
+									Exact algorithm to update AGIM/ASD data (<code>updateScreens</code>)
+									in GUI Manager is still unconfirmed;
+									<code>updateCanvas</code> is the render to real canvas method,
+									that should always be followed just after <code>updateScreens</code>,
+									but the necessity to separate those two methods is still uncertain,
+									unless <code>updateScreens</code> may run in higher frequency,
+									like 1000 Hz that typically <code>updateCanvas</code> would never attain.
+								</li>
+							</list>
+							<p>
+								The boundary between Window and Canvas is quite blur in Kryon,
+								but it is clearer in Ferricia,
+								by <code>WindowHandle</code> and <code>CanvasHandle</code> respectively.
+							</p>
+						</content>
+					</section>
+				</section>
+				<section title="Gameplay World Mechanisms">
+					<content>
+						<p>
+							The use of kinematic bodies here remain uncertain.
+							The point to use kinematic bodies is to let them react with others by collisions
+							but make those bodies themselves rigid and unaffected by physics including collisions.
+							If clouds are to be implemented, more likely outside physics.
+							If there are moving environment bodies,
+							it is still a question whether there would be in TerraModulus.
+							However, a testing implementation with optionally kinematic projectiles are still
+							made here (they are not actually acting like projectiles so not named as "projectile",
+							but could be said as projections of spheres).
+						</p>
+						<p>
+							Currently, all Bodies are updated in each world tick,
+							but if considering that there are unlikely static Bodies and
+							the number would likely be insignificance,
+							there is likely not the need to only update the ones that
+							are deemed to be moved by the physics engine,
+							so likely the actual implementation would tend to update all Bodies
+							or just any movable world objects regardless of
+							whether any of them actually moved during that tick.
+						</p>
+						<p>
+							There is also a new form of main character model as a basic implementation of Compound Body,
+							by just putting more spheres to the same Body.
+							This also lead to formation of character configuration and
+							the first use of <code>setPhyRawGeomPlaceableOffsetPos</code>.
+						</p>
+						<p>
+							In <code>World</code>, world generation has been broken down to several pieces,
+							with their own responsibilities;
+							the commander interfaces like <code>Ymir</code> are still defined in <code>World</code>,
+							but corresponding implementations and detailed procedures
+							are upgraded to <code>WorldInitScreen</code>.
+						</p>
+						<p>
+							The major logics of stages are still defined and controlled
+							in <code>World</code> by the flow for <code>Ymir</code>;
+							to supported separated roles for physics and graphics,
+							a <code>Builder</code> to pass a <code>YmirAgent</code> instance from <code>World</code> to
+							the <code>Builder</code> for the instance of <code>Ymir</code> is also required,
+							but this kind of complexity may not be necessary in production;
+							this also supports parallelizing world generation and thus progression tracking from UI.
+						</p>
+						<p>
+							However, object management right now is still poorly implemented;
+							to support both parallel updates of worlds and dynamic changes of world objects,
+							graphical and physical roles for each object have to be managed synchronically,
+							so the logics are kind of complex;
+							therefore, <code>UpdateEvent</code> is implemented to support queuing changes to
+							the world made internally, also ensuring no concurrent modification to the world is made;
+							intermediate holders like <code>CharDescriptor</code> are also implemented due to this.
+						</p>
+					</content>
+					<section title="Geometries">
+						<content>
+							<p>
+								<code>newSolePhyGeomBox</code> is just a tentative solution.
+								There should be a better way to create world objects whether with
+								or without an existing space to place into.
+								This is made to adapt the new model to handle physics objects in
+								chunked <code>HashSpace</code> as <code>StaticSpaceSet</code>;
+								the new <code>StaticSpaceSet</code> helped migrated the performance bottleneck
+								presented by numerous objects in a single <code>HashSpace</code>.
+								Chunking spaces can also help AABB collision optimization,
+								from hundreds of milliseconds per tick to just a few milliseconds per tick.
+							</p>
+							<p>
+								Most likely one world should manage only one instance of Static Space Set,
+								for all static geometries in the space.
+								Static Space Set holds the parent Space for all underlying subspaces
+								chunked evenly by <code>CHUNKS_SIZE</code> (32).
+								Upon creation, a new Hash Space is created from the parent
+								for the intermediate parent for this Static Space Set.
+								To synchronize spaces, it also hosts a collection of Spaces being removed
+								as <code>removed_spaces</code> to be updated with Collision Manager,
+								as well as newly created Spaces that should be ignored by Collision Manager.
+							</p>
+							<p>
+								Like <code>ChunkManager</code>, Static Space Set also holds a grid of instances
+								in a <code>HashMap</code> with integral 3D vectors as the keys,
+								so when there are geoms added to chunks that did not exist,
+								these would be created for addition.
+								When all geoms are removed from a chunk and no geom is left in the chunk,
+								it is removed and marked in <code>removed_spaces</code>,
+								then later removed from Collision Manager.
+							</p>
+							<p>
+								Static Space Set can only manage static geoms with location information,
+								so only Placeable ones are supported.
+								Non-Placeable ones must be managed in another method.
+								Also, movable geometries are not appropriate to be managed in this space.
+							</p>
+							<p>
+								This is hard to be said as a good solution,
+								but at least this relieves the significant performance bottleneck
+								with the collision detection algorithm.
+								The point is that the order of the involved objects becomes smaller
+								by this helper structure.
+							</p>
+							<p>
+								Spaces are quite chaotic at the moment;
+								management of geometries should be improved later.
+							</p>
+							<p>
+								One noticeable change is about the range of Hash Space;
+								originally, the configuration and rationale were not well understood
+								and thus arbitrarily done, but in Hash Space,
+								space is separated in cells with sizes determined by the orders as parameters;
+								by principles, most objects should be in sizes up to about one meter,
+								with some scenarios where a few meters are expected but should not be common.
+							</p>
+							<p>
+								Because of this, range of Hash Space has been changed
+								from <code>2..=12</code> to <code>0..=4</code>; for the values being orders of 2,
+								this means cell sizes are from 1 m to 16 m.
+							</p>
+							<p>
+								Since the worlds are not flat, Quad Tree Space is not suitable here,
+								so only Hash Space can be used effectively.
+							</p>
+							<p>
+								To manage static/stationary bodies well, Static Space Set (<code>StaticSpaceSet</code>)
+								is implemented to manage non-mobile bodies (as Geoms)
+								efficiently in chunks represented by numerous Hash Spaces.
+							</p>
+						</content>
+					</section>
+					<section title="Octree">
+						<content>
+							<p>
+								There were several candidates besides octree, like R-Tree and BVH,
+								but eventually simple octree structure is being used for major usage.
+								Cuboid (<code>Cuboid</code>) was designed to be used as a kind of
+								Axis-Aligned Bounding Box (AABB),
+								but in Octree (<code>Octree</code>), Range is mostly used instead.
+							</p>
+							<p>
+								Implementation of Octree is derived from other implementations
+								and referred from structures of other implementations.
+							</p>
+							<p>
+								Each object in an Octree is expressed as Data (with <code>D</code> type specifier),
+								with Range as the AABB for all objects and ranges of Nodes.
+							</p>
+							<p>
+								Where Nodes also contain Node Ranges (<code>NodeRange</code>)
+								with two parameters of center point and a half-length,
+								and could be converted to Range for further processing.
+							</p>
+							<p>
+								There are three methods for Range, one (<code>intersects</code>)
+								checks for intersection (inclusive) with another Range,
+								one (<code>contains</code>) checks for
+								whether another Range is fully included (inclusive),
+								and the other (<code>center</code>) returns the center point.
+							</p>
+							<p>
+								In each Node (<code>Node</code>), there are a defined Range as <code>range</code>,
+								nullable <code>branches</code> of optionally all branches of this Node
+								and a collection Set of direct objects which are not stored in branches;
+								the implementation of Node is quite similar to the one of the C# implementation for
+								how branches are used and briefly how loose algorithm is used,
+								but there are still variations made;
+								currently, when objects are newly added to a Node,
+								only its base range is checked against for full inclusion of objects regardless of
+								whether it is a branch or not,
+								but the C# implementation always uses loose ranges for encapsulation check,
+								which might potentially act asymmetrically and may be too broad;
+								however, this may cause significant large number of objects
+								being stored as direct objects, reducing filtering performance,
+								so it would likely be better to add more containers to enhance overage of branching,
+								with various strategies;
+								this implementation is especially fixed range with no extension of bounding boxes,
+								but technically, this may cause issues if the root Node (Node as <code>rootNode</code>)
+								contains objects that are not fully included by the Octree range,
+								that objects that fall out of the range may behave unexpectedly in processing,
+								so even a computed overall bounding box for direct objects
+								and branches may be a solution to this;
+								loose ranges are checked against
+								when there is a changed object still in the Node, but not when moved across Nodes.
+							</p>
+							<p>
+								For branches, there is a single class managing all branches,
+								as Branches (<code>Branches</code>), for totally all eight branches generated,
+								keyed by <code>BranchKey</code> of all three binary directions
+								as <code>DirectionS</code>;
+								when an object is tried being added to branches,
+								a similar strategy to the C# is done to get the most matched branch by coordinates,
+								then full inclusion to the base range is checked against before actually adding;
+								for objects not being added to any branches,
+								those are likely added to the base Node as direct objects
+								or up to the parent Node until root Node is reached,
+								especially for cases where objects are changed (in <code>update</code>);
+								changes to objects (AABBs) are observed by adding observers from the Octree,
+								so there could be synchronization problem
+								(with the collection of <code>changedObjects</code>)
+								if observers are triggered in a different thread.
+							</p>
+							<p>
+								There are two filtering methods <code>filterCollidingObjects</code>
+								and <code>simpleFilterRangeObjects</code>,
+								where the former was the original one while the latter was the simplified one;
+								those are mostly identical except that the former utilizes Flow
+								while the latter utilizes Sequence;
+								Flow is used for computational heavy intersection test
+								while Sequence is for simpler one,
+								so it depends on how complex the used implementation of <code>GeometryRange3d</code> is;
+								if there are only a few arithmetic operations,
+								it should be performant enough without overhead of threading with Flow to use Sequence,
+								but currently, the implementation of advanced <code>GeometryRange3d</code>
+								was computationally too complicated to be used effectively.
+							</p>
+						</content>
+					</section>
+				</section>
+				<section title="Physics Backend (Ferricia)">
+					<content>
+						<p>
+							There are still some changes to the physics backend, but the changes are minor;
+							mostly these changes were made to adapt the new graphics features better.
+						</p>
+						<p>
+							Exposing ODE wrapper structs from <code>phy::ode</code> module is still
+							a tentative solution before abstraction is actually done.
+						</p>
+					</content>
+					<section title="Collision Detection">
+						<content>
+							<p>
+								The previous usage of <code>ByAddress</code> was incorrect such that the actual values of
+								<code>dSpaceID</code> (or <code>dGeomID</code>) are already unique per se,
+								so now <code>ByAddress&lt;Box&gt;</code> is skipped for the <code>HashSet</code>.
+								So, the only usage of <code>ByAddress</code> in <code>OdeCollisionManager</code> is deleted,
+								and thereafter <code>ByAddress</code> seems to be not really useful for now.
+							</p>
+							<p>
+								There was a collision handling issue, but fortunately it is noted in ODE's Manual for
+								<a href="https://ode.org/wiki/index.php/Manual#The_Solution">the solution</a>.
+								The solution is that at least the flag <code>dContactApprox1</code> should be enabled
+								to prevent conflicting contact geometries from happening.
+							</p>
+						</content>
+					</section>
+				</section>
+				<section title="Object Culling and Filtering">
+					<content>
+						<p>
+							Possibly later should find a way to optimize structure of octree
+							to further optimize collision detection.
+						</p>
+						<p>
+							For a trial of the filtering feature by region using the collision detector algorithm
+							from the physics library, a special handle <code>RegionFiltererHandle</code> for
+							intermediate states and a specialized <code>region_collision_callback</code> function
+							is completed for filtering functionality.
+							To return filtering results, a wrapper <code>OdeGeomId</code> of <code>dGeomID</code>
+							is implemented and this struct is an exchanging state between the filtering functions.
+							Eventually it turned out that using physics library's collision detection algorithm
+							is far more inefficient and actually an overkill just for collecting range of objects.
+						</p>
+						<p>
+							Regional filtering algorithms are implemented in <code>phy::ode</code> module by the structs,
+							and finalized by the mapping functions of <code>filter_phy_raw_geom</code> and
+							<code>filter_phy_geom</code> for mapping filtering results from the lower-level helpers
+							to pure handles (raw pointers to the physics geometries)
+							in <code>u64</code> or <code>ULong</code>.
+						</p>
+					</content>
+				</section>
+				<section title="Minor Graphical Improvements">
+					<content>
+						<p>
+							Basic antialiasing is implemented via Multi-Sampling Anti-Aliasing (MSAA) with SDL,
+							with 4 subsamples per sample and a single buffer.
+							Most likely in production this may be sufficient.
+						</p>
+					</content>
+				</section>
+				<section title="Enhanced Camera Space Model">
+					<content>
+						<p>
+							A trial of using a geometry of parallelepiped was done,
+							but eventually this slows down collision checking significantly;
+							even using AABB of the camera space occupies the most proportion of CPU time per frame.
+							The original trial was to use <code>math::CameraSpace</code> (in Ferricia),
+							as there are numeral vector computations that are less performant in Kotlin,
+							still inefficient for calculations in a frame
+							(intersection testing with <code>intersectCameraSpace</code>).
+							For construction of <code>math::CameraSpace</code>, parameters are fetched from
+							<code>Camera3d</code> via <code>getCameraSpace</code> in Ferricia,
+							but likely actually <code>math::CameraSpace</code> can be directly returned
+							without being separated into two JNI functions.
+						</p>
+						<p>
+							In <code>math::CameraSpace</code>, intersection test (<code>CameraSpace::intersects</code>)
+							is performed using Separating Axis Theorem (SAT), but even with this efficient algorithm,
+							computational cost is still high.
+							The parallelepiped computed manually is the true camera space, as a skewed cuboid space,
+							so intersection detection is little more complex than simple AABB-to-AABB algorithms.
+						</p>
+						<p>
+							Fog is also implemented, for displaying boundaries and hiding distance objects
+							from z planes of the camera space.
+							However, the effect seems not too good,
+							as the perspective is unclear to determine positions of environment objects.
+							The current algorithm to compute distance for fog is by thresholds for each part:
+							<math xmlns="http://www.w3.org/1998/Math/MathML"><mtable>
+								<mtr>
+									<mtd style="text-align: right; text-align: -webkit-right; text-align: -moz-right">
+										<mtext>mid</mtext>
+									</mtd>
+									<mtd><mo>=</mo></mtd>
+									<mtd style="text-align: left; text-align: -webkit-left; text-align: -moz-left">
+										<mfrac><mrow><mn>10</mn><mo>+</mo><mn>3</mn></mrow><mn>2</mn></mfrac>
+									</mtd>
+								</mtr>
+								<mtr>
+									<mtd style="text-align: right; text-align: -webkit-right; text-align: -moz-right">
+										<mtext>near</mtext>
+									</mtd>
+									<mtd><mo>=</mo></mtd>
+									<mtd style="text-align: left; text-align: -webkit-left; text-align: -moz-left">
+										<mfrac>
+											<mrow>
+												<mn>3</mn><mo>&#xd7;</mo><mtext>threshold</mtext>
+												<mo>+</mo><mtext>mid</mtext><mo>-</mo><mn>3</mn>
+											</mrow>
+											<mrow><mtext>mid</mtext></mrow>
+										</mfrac>
+									</mtd>
+								</mtr>
+								<mtr>
+									<mtd style="text-align: right; text-align: -webkit-right; text-align: -moz-right">
+										<mtext>far</mtext>
+									</mtd>
+									<mtd><mo>=</mo></mtd>
+									<mtd style="text-align: left; text-align: -webkit-left; text-align: -moz-left">
+										<mfrac>
+											<mrow>
+												<mn>10</mn><mo>&#xd7;</mo><mtext>threshold</mtext>
+												<mo>+</mo><mtext>mid</mtext><mo>-</mo><mn>10</mn>
+											</mrow>
+											<mrow><mtext>mid</mtext></mrow>
+										</mfrac>
+									</mtd>
+								</mtr>
+							</mtable></math>
+							Please note that this is practically calculated in <code>Double</code>.
+							Also, the thresholds for now is calculated from 0.75 (for "threshold" in the formula)
+							for each direction from the camera center,
+							then transformed to thresholds with the clipping space,
+							with 0 as the center of clipping space.
+							Top ceiling distance and bottom floor distance of camera and clipping space are
+							3 units and 10 units respectively for now.
+						</p>
+						<p>
+							Since the near plane and far plane are no longer infinite and a definite set of parameters
+							for the camera space is required,
+							the projection matrix can no longer be precomputed and thus the type has become
+							<code>Option&lt;Mat4&gt;</code>, with <code>Camera3d::compute_ortho_proj_mat</code>.
+						</p>
+					</content>
+				</section>
+				<section title="Text Rendering">
+					<content>
+						<p>
+							Text rendering is another large feature to implement.
+						</p>
+						<p>
+							Currently only using system font with selective sets of fonts, for common sans-serif fonts,
+							but in production only application-provided fonts would be used
+							without relying on system fonts.
+						</p>
+						<p>
+							During resource initialization, glyphs of commonly used characters would be loaded,
+							but in production this may be quite difficult as user-created contents include
+							unlimited characters.
+							This would be one of the considerations when glyphs here are using MSDF algorithm
+							which is computationally heavier than commonly used algorithms
+							like common rasterization methods.
+						</p>
+						<p>
+							Text Rendering Context handles sizing and attributes,
+							but right now those features are not really implemented.
+							Sizing is only partially implemented that usual dimension restriction and
+							management is still not complete, but layout computation still needs to fetch shaped sizing
+							from Ferricia via <code>fetchTextRenderingContextSize</code>.
+						</p>
+						<p>
+							<code>TextDisplayComponent</code> acts as a simple Component of an application of
+							<code>TextContext</code>, for simple text displaying.
+							It is currently undefined to render <code>TextContext</code> without any text,
+							so this should either error or skip rendering when empty or not initialized.
+							<code>TextDisplayComponent</code> also provides basic sizing information for this Component.
+							Logically, maybe this should be <code>IntrinsicDimensionsProperty</code>,
+							but decimal values are supported only on <code>DimensionsProperty</code>
+							so the latter is now used.
+							Maybe it is better to add an alternative constructor to initialize text at once.
+						</p>
+						<p>
+							Later there should be a better way to specify or inherit text styles without
+							having to specify it each time,
+							though currently those could technically be made into using the same config object
+							by <code>val</code> properties.
+						</p>
+						<p>
+							The specific shaders for text rendering still reuse the vector shader for AGIMO geometries
+							(<code>gms_geo</code>),
+							but the current implementation of fragment shader is still fundamental
+							for basic text rendering.
+							Current abilities barely include rendering text regardless of size and monochrome coloring.
+						</p>
+					</content>
+					<section title="Text Context">
+						<content>
+							<p>
+								Text Context (<code>TextContext</code>) is the responsible entity in high level Kryon
+								as a wrapper of Text Rendering Context (<code>TextRenderingContext</code>),
+								but likely this should be the only direct use case of Text Rendering Context.
+							</p>
+							<p>
+								Yet there is no size constrain (<code>containerSize</code>) applied,
+								so text is always expanded horizontally as much as possible,
+								but actually this should depend on text wrapping.
+								The text processing backend also handles scrolling mechanism,
+								so this class should port more functionalities from the backend.
+							</p>
+							<p>
+								<code>update(ConfigEnv.() -> Unit)</code> is used for modification of attributes
+								of this Context, changes are marked during lambda and applied for each change detected.
+							</p>
+							<p>
+								<code>update(RectangleD)</code> was intended for controlling <code>containerSize</code>
+								and <code>pos</code>.
+								Technically, maximum constrain of sizing would be applied,
+								then layout would be done based on the constraint and final sizing would be computed.
+								Currently, when text is set via <code>setText</code>,
+								<code>size</code> would be set as the final sizing,
+								then layout computation uses this sizing information to compute rectangle
+								to <code>update(RectangleD)</code>.
+								However, right now only <code>pos</code> is used in <code>render</code>,
+								but it is also unlikely dimensions from layout computation would be used
+								when sizing has been fixed in Text Context.
+							</p>
+						</content>
+					</section>
+					<section title="Backend (Ferricia)">
+						<content>
+							<p>
+								In Ferricia, <code>cosmic-text</code> is used for the majority of
+								intermediate features supporting text rendering,
+								but most likely this may not be sufficient for all the functionalities to support.
+								Most text rendering functions are implemented in <code>mui::font</code>,
+								including parts related to font management and glyph processing.
+							</p>
+							<p>
+								System fonts are used only in Alpha Stage, whereas in later versions,
+								only application-provided fonts should be used,
+								so libraries like <code>fontdb</code> would not be used in the future,
+								and it is required to build our own font management system
+								to suit all the needs and supports.
+								<code>cosmic-text</code> is also using them as the font support,
+								so more or less we may replicate the particular logics used
+								when most of their features would not be used.
+							</p>
+							<p>
+								Font Manager (<code>FontManager</code>) manages all font sources
+								available for the program,
+								so right now it is a simple wrapper of <code>cosmic-text</code>'s Font System
+								(<code>FontSystem</code>) along with a field of identifier
+								indicating the automatically selected font from detected system fonts.
+							</p>
+							<p>
+								Practically, only glyphs that are available in the selected locale are preprocessed,
+								but right now, a preset of ASCII enumerated as <code>PRINTABLE_ASCII</code>
+								would be used for this.
+							</p>
+						</content>
+						<section title="Glyph Maps and Atlases">
+							<content>
+								<p>
+									Rectangle packing crates <code>rect_packer</code> and <code>crunch</code>
+									are also used for constructing texture atlases,
+									though currently only text glyphs are using texture atlases.
+									By characteristics of algorithms,
+									<code>rect_packer</code> predominates for its computational efficiency
+									whereas <code>crunch</code> predominates for its memory efficiency.
+									Besides, to iterate tiles of texture atlases,
+									iteration helper crates <code>rect-iter</code> and <code>itertools</code>
+									are also used.
+								</p>
+								<p>
+									There are two Glyph Maps (trait is likely not useful and thus not implemented),
+									named Crunch Glyph Map (<code>CrunchGlyphMap</code>) and
+									Rect Pack Glyph Map (<code>RectPackGlyphMap</code>),
+									using respective rectangle packing algorithm crates.
+									Each Glyph Map stores an atlas (<code>MsdfTexture</code>),
+									a packer processor and a map of items stored in the Glyph Map.
+									There was a trial using <code>GlyphItem</code>,
+									but it ended up that the later-implemented <code>PartialCacheKey</code>
+									would be more useful when fetching glyph data from the font and utility libraries.
+								</p>
+								<list>
+									<li>
+										For <code>crunch</code>,
+										since the algorithm is relatively computationally heavy,
+										items must be packed at once and thus can only be preprocessed for atlases,
+										but memory efficiency can be enhanced for this usage.
+										Crunch Glyph Map must be immutable
+										once the items have been packed and processed.
+									</li>
+									<li>
+										For <code>rect_packer</code>,
+										although actually the main algorithm is <code>Packer</code>,
+										to align the algorithms (extra paddings are incompatible
+										with the current implementation of algorithms),
+										<code>DensePacker</code> must be used.
+										Since the algorithm uses the skyline algorithm,
+										items can be added in real time and no special invocation is needed for packing.
+									</li>
+								</list>
+								<p>
+									The atlas algorithm is commonly to be used by both Glyph Maps,
+									in order to make linear interpolation work as intended,
+									there must at least be two pixels of padding between glyphs in the atlases
+									(as <code>ATLAS_PADDING</code>), so a special struct <code>PaddedRect</code>
+									is used to represent a padded rectangle (<code>out</code>)
+									with an internal rectangle (<code>ctn</code>),
+									both use a custom struct of rectangle (<code>Rect</code>),
+									that is a common representation of area mostly used for glyph tiles.
+								</p>
+								<p>
+									In fact, all glyph tiles are all squares,
+									the packing efficiency should be no difference between
+									using <code>crunch</code> and <code>rect_packer</code>,
+									but both are still used for demonstrative usage.
+									Nevertheless, most likely those atlas structs and functions
+									would be generalized for graphics instead of just being used in text rendering.
+									<code>Rect</code> also acts as an intermediate state being converted
+									from own structs from the algorithm crates by the conventions used,
+									and <code>Rect</code> can be represented as a rectangle
+									for a padded rectangle or an internal rectangle,
+									with conversion functions (<code>compute_out</code> and <code>compute_ctn</code>)
+									provided, aiding usage related to <code>PaddedRect</code>.
+								</p>
+								<p>
+									<code>rect-iter</code> is used to iterate over pixels
+									for each glyph rasterization when being placed onto an atlas,
+									and a specially implemented <code>RectOutlineIter</code> is also used
+									to iterate borders in atlas paddings over the content tiles.
+									Implementation of <code>RectOutlineIter</code> refers to
+									the implementation of <code>rect_iter::RectIter</code>.
+								</p>
+								<p>
+									Both Glyph Maps return <code>Option&lt;GlyphRect&gt;</code> as a fetch result
+									by <code>PartialCacheKey</code> from rendering queues
+									via the <code>get_glyph</code> functions.
+									<code>GlyphRect</code> contains a content tile rectangle (<code>ctn_rect</code>)
+									and a bounding box (<code>bounds</code>; <code>BoundingBox</code> from
+									<code>skrifa</code> reused by <code>cosmic-text</code>).
+									<code>GlyphRect</code>'s data are used as metadata together
+									with a <code>MsdfTexture</code> to render a glyph specified.
+								</p>
+								<p>
+									MSDF Texture (<code>MsdfTexture</code>) is a specific renderer texture
+									being used as an atlas, containing a reference to <code>GLHandle</code>,
+									a bitmap (<code>Bitmap</code> from <code>bymsdfgen-core</code>),
+									and a renderer texture identifier (<code>glow::Texture</code>).
+									There are functions to update the texture's data
+									(uploading to renderer texture in renderer's memory space)
+									fully by its stored (owned) bitmap in (<code>update_full</code>),
+									or partly by the updated portion represented by
+									the given bitmap and offset (<code>update_part</code>).
+									However, actually it is unnecessary to always cache a full bitmap in
+									<code>MsdfTexture</code> while it is only used for uploading (mostly just once),
+									so the bitmap should better be separated from this struct.
+								</p>
+								<p>
+									A Glyph Manager (<code>GlyphManager</code>) manages a Swash Cache
+									(<code>SwashCache</code> from <code>cosmic-text</code>),
+									a Crunch Glyph Map and a Rect Pack Glyph Map, for all the data about glyphs.
+								</p>
+								<list>
+									<li>
+										<code>cosmic-text</code> uses <code>swash</code> for
+										glyph metadata and rasterization.
+										However, the MSDF algorithm is implemented for rasterization here,
+										so glyph metadata would be used while these are widely used
+										in <code>cosmic-text</code> for text rendering functionalities.
+									</li>
+									<li>
+										A Crunch Glyph Map (as <code>pre_glyphs</code> field)
+										stores only preprocessed glyphs handled during initialization of resources.
+									</li>
+									<li>
+										A Rect Pack Glyph Map (as <code>tmp_glyphs</code> field)
+										caches all glyphs requested
+										but not preprocessed (i.e., not in <code>pre_glyphs</code>).
+										Practically, if certain glyphs have not been requested for a while
+										(like a few minutes), such glyphs may be discarded,
+										or only keeping maximally a certain number of recent glyphs.
+									</li>
+									<li>
+										Practically, the atlases managed by the Glyph Maps may be in any sizes,
+										since the numbers of glyphs are undefinite.
+										However, there should be a better way to manage them
+										other than the current implementation.
+										An 1024-by-1024 texture can mostly consist of 30-by-30 squares of tiles,
+										consider each side of a glyph tile being 34 pixels,
+										though actually it is unnecessary to use a packer
+										when all those tiles are squares.
+										If the maximum size of a texture is constrained,
+										multiple atlases for those maps would be required,
+										while it is still questionable whether there is the need to
+										separate two different sets of glyphs.
+									</li>
+									<li>
+										<code>pre_glyphs</code> is created and initialized
+										during initialization of Glyph Manager.
+										The selected font is gotten from Font Manager,
+										and the font's Swash <code>charmap</code> is fetched and iterated
+										by the values in <code>PRINTABLE_ASCII</code> mapped into
+										<code>PartialCacheKey</code> with the given values.
+										Those keys are then used to generate glyph data via
+										<code>GlyphManager::gen_glyph</code> and
+										those glyphs are pushed into <code>pre_glyphs</code>.
+										When all glyphs specified by the list are generated and pushed,
+										<code>pre_glyphs</code> is completed with the <code>pack</code> invocation.
+										It is noticeable that only one font is preprocessed, but practically,
+										this is likely inadequate for production applications
+										when usually multiple fonts are involved,
+										and thus this model may not be a practical solution.
+									</li>
+									<li>
+										<code>render_text</code> is the main function to be invoked
+										from JNI for rendering text, with the given handles,
+										by the context of text content and position.
+										For the context, all relative layout information is stored in
+										<code>TextRenderingContext</code>, but the position is the absolute
+										(in this aspect) anchoring information to be used for rendering.
+										A mutable reference to Font Manager's <code>FontSystem</code> is split into
+										two references using unsafe operations,
+										but controlled and safety is guaranteed.
+										<code>Buffer::render</code> from <code>cosmic-text</code>
+										requires a reference for glyphs,
+										but <code>GlyphRenderer</code> as a temporary holder of relevant data and
+										the managers also requires it for the callbacks to render contents indicated.
+										nevertheless, this complexity could really be avoided while
+										it may still be not practical enough for maintenance,
+										especially when their <code>FontSystem</code> would never be used in production.
+									</li>
+									<li>
+										<code>render_glyph</code> is an intermediate function to be invoked by
+										<code>GlyphRenderer</code> (a simple struct implementing <code>Renderer</code>
+										for <code>cosmic-text</code>'s API) as a callback with the given parameters.
+										Glyph metadata are firstly fetched from <code>Self::get_glyph</code>
+										with the <code>FontSystem</code> and the <code>PartialCacheKey</code>
+										converted from the <code>PhysicalGlyph</code>'s <code>CacheKey</code>,
+										as an atlas, and its associated glyph and tile information
+										(<code>GlyphRect</code>).
+										The actual font size and scaling are found by trials and errors,
+										with the conclusion that the scale of rendered glyph is computed from
+										<code>PhysicalGlyph</code>'s <code>CacheKey</code> (its font size),
+										and the size of the rendered glyph should be computed from
+										the bounding box stored in <code>GlyphRect</code>, found from the font metadata.
+										Computations of coordinates are also concluded by trials and errors
+										as those are really complicated and spread through the holders.
+										Then <code>TextRenderer::render_glyph</code> is invoked to render
+										the actual glyph with the raw data closer to be fed directly to the renderer,
+										with the given and computed values.
+									</li>
+									<li>
+										<code>get_glyph</code> fetches or computes the glyph data by the requested key.
+										It firstly tries to get a preprocessed glyph from <code>pre_glyphs</code>
+										or if there is none, it tries to get a previously computed one
+										from <code>tmp_glyphs</code>;
+										if none exists, it eventually computes one via <code>Self::gen_glyph</code>
+										with the same given parameters,
+										and push the newly computed data to <code>tmp_glyphs</code>,
+										then returns the value.
+										A helper local function <code>get_value</code> is implemented to
+										transform the return values for the common patterns
+										among <code>pre_glyphs</code> and <code>tmp_glyphs</code>.
+										The returned values contain the value of <code>glow::Texture</code>
+										joined in <code>get_glyph</code> with the helper function.
+									</li>
+									<li>
+										<code>gen_glyph</code> is the major function involving MSDF.
+										Glyph outline contour commands are firstly fetched from Swash Cache
+										by the reconverted <code>CacheKey</code> from <code>PartialCacheKey</code>,
+										and translated into <code>Contour</code>s, forming a <code>Shape</code>,
+										for the API of <code>bymsdfgen-core</code>.
+										Then, the <code>Shape</code> is normalized and edges are computed
+										for the <code>Shape</code> via <code>edge_coloring_ink_trap</code>
+										from <code>bymsdfgen-core</code>.
+										MSDF data are generated on the newly created <code>Bitmap</code>
+										with default parameters and given sizing via
+										<code>generate_msdf</code>
+										from <code>bymsdfgen-core</code>.
+										The resultant <code>Bitmap</code> and the metrics of glyph bounds fetched
+										from the font source are returned as a tuple.
+									</li>
+									<li>
+										<i>Notes</i>:
+										<list>
+											<li>
+												using <code>RectOutlineIter</code> to repeat the outermost pixels
+												for each glyph atlas tile in paddings was the idea and plan,
+												but eventually it was realized that it should be better to
+												generate the extruded glyph rasterizations covering the paddings
+												for the sake of interpolation,
+												and thus <code>RectOutlineIter</code> has become unused.
+												The <code>Bitmap</code> created is also in the size of
+												<code>GLYPH_RESOLUTION</code> (32) adding two times
+												<code>ATLAS_PADDING</code> (2)
+												(it should have been 1 but seemingly mistaken as 2;
+												the excessive padding should be unnecessary),
+												so the projection computed with <code>compute_projection</code>
+												takes account the paddings to center the glyph boundaries correctly.
+											</li>
+											<li>
+												The parameters are more or less the default values
+												or commonly recommended values suggested for
+												the original <code>msdfgen</code> library,
+												including edge coloring method, angle threshold,
+												and distance mapping range; others are left as the default values.
+												However, the original library offers an interface
+												to supply a portion of <code>Bitmap</code>,
+												but this crate only accepts a complete <code>Bitmap</code>,
+												which is a kind of small defect,
+												though the function could simply be modified.
+												In fact, the parallelization offered by the crate
+												is kind of unintuitive,
+												while it may be better to queue and compute for each glyph individually
+												instead of per line of continuous pixels.
+											</li>
+											<li>
+												The font is fetched from <code>FontSystem</code>
+												by the information provided from the key,
+												but the data is analyzed from <code>skrifa</code>'s
+												<code>FontRef</code>, for <code>glyph_metrics</code>,
+												since the metrics are usually not stored in other places
+												nor exposed as a public API.
+												Then, the actual glyph bounds given by the font metadata for
+												the specific glyph can be extracted from the metrics
+												to be used for coordinate calculations during actual glyph rendering.
+											</li>
+											<li>
+												There were trials using original C++ library of MSDF,
+												but failed due to incompatibilities between Rust and C++.
+												Fortunately, there are Rust crates written fully in Rust
+												other than just bindings, supporting fully the functionalities.
+												Here, <code>bymsdfgen-core</code> is used for
+												the complete functionalities of MSDF,
+												though its threading is likely not well implemented.
+												It is expected that MSDF should be more effective and efficient
+												than traditional rasterization methodologies.
+											</li>
+										</list>
+									</li>
+								</list>
+								<p>
+									<code>CacheKey</code> (from <code>cosmic-text</code>)
+									is widely used in <code>cosmic-text</code>, especially for glyph data caching.
+									Since MSDF is being used here,
+									several properties listed in <code>CacheKey</code> are unnecessary,
+									and thus a custom <code>PartialCacheKey</code> struct should be used to
+									cache our own glyph data;
+									only three properties are used in <code>PartialCacheKey</code>
+									(as a subset of <code>CacheKey</code>):
+									<code>font_id</code> (<code>fontdb::ID</code>),
+									<code>glyph_id</code> (<code>u16</code>) and
+									<code>font_weight</code> (<code>fontdb::Weight</code>).
+									There are also conversion functions back and forth to <code>CacheKey</code>
+									as a key to be used to interoperate with <code>cosmic-text</code>
+									(<code>to_internal</code> and <code>from_internal</code>),
+									by filling default values for other fields and removing unnecessary fields.
+									There is one thing to notice is that,
+									hinting is often used for usual rasterization of text,
+									but here, it is ignored in the implementation with MSDF,
+									while it is still unknown that whether hinting is still important/relevant or not.
+									On the other hand, to make glyphs adapted to sizes for MSDF
+									to work on parallel computation,
+									a dynamic methodology to scale (offset) glyph contour paths
+									(weight compensation in small sizes) should be necessary,
+									but hinting would still be complicated (dynamic mapping?) for implementation,
+									though likely hinting may not be necessary for the sake of antialiasing.
+								</p>
+								<p>
+									Text Renderer (<code>TextRenderer</code>) is a simple struct holding
+									all necessary data for text rendering.
+									Its construction requires a <code>GLHandle</code> reference,
+									a reference to the <code>GeoProgram</code> and
+									a reference to the <code>TxtProgram</code>,
+									with a <code>SimpleRectGeom</code> and <code>GlyphMesh</code>
+									simply initialized together.
+									There are two functions for rendering two different things:
+								</p>
+								<list>
+									<li>
+										<code>render_rect</code> renders any simple rectangles encountered with text,
+										for effects like underlines and strikethroughs.
+										Though there is currently no application in this version,
+										it is required for interoperation with the <code>cosmic-text</code> API.
+										It invokes <code>draw_text_rect</code> from the given <code>CanvasHandle</code>
+										with the managed <code>rect_geom</code> and <code>geo_program</code>,
+										along with other given parameters like target and color (monochrome).
+										It is noticeable that if the rectangles are not simply monochromic,
+										this function would not be usable.
+									</li>
+									<li>
+										<code>render_glyph</code> renders any glyphs encountered in text.
+										Glyph data and atlas data are provided along with the <code>CanvasHandle</code>,
+										target and color in the parameters.
+										It firstly updates the <code>text_mesh</code> with the atlas and glyph data,
+										then invokes <code>draw_text_glyph</code> from <code>CanvasHandle</code>
+										with the given values.
+									</li>
+								</list>
+								<p>
+									<code>font::SimpleRectGeom</code> and <code>font::GlyphMesh</code>
+									are specialized renderer geometries,
+									variations of <code>rendering::SimpleRectGeom</code> and
+									<code>rendering::SpriteMesh</code> respectively.
+									Both store references of <code>GLHandle</code> to simplify code structure,
+									and each contains a <code>glow::VertexArray</code> for VAO and
+									two <code>glow::Buffer</code>s for VBO and EBO.
+									For now, both support only rectangular shapes,
+									but it should be enough as most likely there are only
+									rectangular geometries and targets;
+									they are quite similar to their original code except that some functions
+									are simplified to be more adaptable into this module.
+								</p>
+								<p>
+									In <code>FontManager::new</code> function, a list of predefined fonts
+									(as <code>FontManage::FAMILIES</code> fixed array)
+									is iterated to select as the font used in this program,
+									for "Noto Sans", "Microsoft Sans Serif", "Liberation Sans",
+									"Source Sans Pro", "DejaVu Sans" and "Arial", matched in order,
+									but only the first match is used.
+									<code>fontdb::Query</code> from <code>cosmic-text</code> is used to help with this,
+									for <code>FontSystem</code>.
+									<code>FontManager::new_attrs</code> function returns a newly created
+									<code>Attrs</code> (from <code>cosmic-text</code>) for Text Context,
+									with only the selected font as an attribute,
+									but this is currently the only used attribute for Text Context.
+								</p>
+								<p>
+									Renaming and reusing certain <code>cosmic-text</code> structs are not really
+									that useful especially when it is not being used later,
+									though the position is quite problematic;
+									it is still useful for resolving naming conflicts.
+								</p>
+								<p>
+									Text Rendering Context (<code>TextRenderingContext</code>) is a data struct
+									holding all relevant information about a specific instance of Text Context,
+									including <code>Attrs</code>, <code>Buffer</code> and <code>Color</code>,
+									for <code>cosmic-text</code>.
+									There are also a helper function and API functions
+									in <code>TextRenderingContext</code>, for:
+								</p>
+								<list>
+									<li>
+										<code>set_text</code> directly sets text content for
+										the Context with the default settings.
+									</li>
+									<li>
+										<code>text_ctx_size</code> (used by <code>GlyphManager::render_text</code>
+										and <code>Self::layout_fetch_size</code>)
+										calculates and returns total dimension of the Context when being rendering,
+										by layout information computed from <code>Buffer</code>.
+									</li>
+									<li>
+										<code>layout_fetch_size</code> acts as an API to get computed content dimensions
+										(kind of intrinsic), for interoperation with AGIM layout computation algorithms.
+									</li>
+								</list>
+								<p>
+									There may be other structs like <code>FontProcessor</code>
+									to process fonts by our own, but reserved for Beta.
+								</p>
+							</content>
+						</section>
+					</section>
+				</section>
+				<section title="Shadow Rendering">
+					<content>
+						<p>
+							Now GWR always renders shadows (built into shaders).
+							Since those objects are always rendered with shadows (depth map),
+							the related code has also been changed to adapt this, becoming more specific,
+							but this should have been refactored again when doing abstraction in the future.
+						</p>
+						<p>
+							Partially Cascading Shadow Mapping (CSM) is implemented without cascading,
+							so there is basic shadow rendering, except that the performance is not really optimized.
+							The light space is calculated in Ferricia and returned to Kryon for object filtering.
+							The filtering model used is also an AABB to simplify filtering calculations,
+							but it may be less efficient in filtering, as the actual bounding region is a kind of OBB.
+						</p>
+						<p>
+							Although CSM is referred, no cascading levels would be implemented in TerraModulus.
+						</p>
+						<p>
+							Light Space (<code>LightSpace</code>) is implemented as an intermediate state of
+							a view space/range used in CSM; those per se are OBBs,
+							but currently AABBs are computed from those OBBs to improve computational efficient
+							while processing in Kryon.
+							In <code>LightSpace::new</code>, the algorithm from Learn OpenGL is adapted,
+							but for object filtering, an AABB must be calculated from the OBB,
+							to be returned back to Kryon.
+						</p>
+						<p>
+							At the moment, the light caster for the Light Space is calculated by the direction of
+							<code>(0, -1, 1)</code>, the same as the one for the general lighting but not normalized.
+						</p>
+						<p>
+							For building the camera space, there has been a mistake since the previous version,
+							that it should not be simply tilted but skewed to match the principal logics.
+						</p>
+						<p>
+							<code>GeoProgram::uniform_simple</code> is also implemented to support rendering geometries
+							in depth maps (when linked as a framebuffer);
+							in Ferricia, all <code>Render3dPrimitive</code> also handled simple shadow rendering without
+							coloring settings with <code>draw_depth</code> besides original <code>draw</code>.
+							Also, due to this, <code>uniform</code> function is no longer included in trait
+							<code>GwrProgram</code> but has become individually implemented functions.
+							As shadow rendering is implemented in the shader program,
+							there are a lot more uniform values for <code>GwrGeoProgram</code>,
+							especially for fog rendering.
+						</p>
+						<p>
+							Practically, shadow rendering should be optional as it is not actually an important feature
+							in TerraModulus.
+							Besides, shadowing rendering would behave better if ray tracing is possible,
+							so it may be better if shadow rendering is disabled by default,
+							and probably only simple oval shadows beneath object are needed for visual quality.
+						</p>
+					</content>
+				</section>
+				<section title="Rendering Backend">
+					<content>
+						<p>
+							Most usages with <code>gl</code> has been changed to <code>glow</code>,
+							but still there are specific parts that still require <code>gl</code> to complement
+							as those have not been ported and implemented to <code>glow</code>;
+							this also causes several functions to use reference of <code>WindowHandle</code>
+							(for <code>glow::Context</code>, mostly wrapped by <code>GLHandle</code>)
+							as <code>glow</code> uses instances of a struct to represent a context
+							(for context safety by design).
+							A lot of top-level functions in <code>ogl</code> module are also turned into
+							struct-implemented functions in <code>GLHandle</code>,
+							and also the API is transformed into using the types from <code>glow</code>.
+						</p>
+						<p>
+							Maybe it is still better to modify <code>glow</code> for our use,
+							to avoid the need to use <code>gl</code> crate.
+							Also, for trivial optimizations, <code>gen_buf_objs</code> and
+							<code>gen_vert_arr_objs</code> were using arrays directly with just a single GL invoke,
+							but <code>glow</code> does not provide this access,
+							and thus <code>std::array::from_fn</code> is the only way to work around with the API.
+						</p>
+						<p>
+							The use of depth map is also the first use of framebuffers.
+							The attribute of pixel alignment was also firstly noticed upon searching
+							for relevant attributes, so it was not used before this version,
+							but it is necessary for certain scenarios,
+							it was just lucky enough such scenarios were not encountered.
+						</p>
+						<p>
+							The functions (<code>update_msdf_texture</code> and <code>new_msdf_texture</code>)
+							related to textures for MSDF are also specially treated,
+							with the designated types and attributes used;
+							those also use <code>Bitmap</code> for interoperation with the `font` module.
+						</p>
+						<p>
+							The function (<code>new_sprite_texture</code> but
+							<code>update_sprite_texture</code> is yet not implemented)
+							for sprite textures has also changed into using custom data types like <code>TexSrc</code>.
+							Originally, <code>new_sprite_texture</code> was the code directly inside
+							<code>CanvasHandle::load_image</code>, but later separated,
+							for better handling of image data in <code>load_image</code>.
+						</p>
+						<list>
+							<li>
+								<code>TexSrc</code> is a struct for all relevant data to be parameters
+								for a texture source to be uploaded to the renderer.
+								It was supposed to use a reference slice, but right now, to simplify the interface,
+								a boxed slice is tentatively used.
+								In <code>TexSrc</code>, enum types <code>SrcTexFmt</code> and <code>SrcTexTyp</code>
+								are used to refer the data type used for the slice.
+							</li>
+							<li><code>SrcTexFmt</code> just contains the RGB and RGBA types for enum values.</li>
+							<li>
+								<code>SrcTexTyp</code> contains signed and unsigned value types
+								for source data types as enum values.
+							</li>
+							<li>
+								<code>ItnTexFmt</code> and <code>CmpItnTexFmt</code> are enum types for
+								internal texture data formats to be used in the renderer,
+								uncompressed and compressed formats respectively.
+								However, compressed types are yet not implemented to support due to complexity.
+							</li>
+						</list>
+						<p>
+							<code>VertexAttrVariant</code> yet is the only type that cannot be fully by supported
+							by <code>glow</code> due to the availability of the API at the moment.
+						</p>
+						<p>
+							To support certain platform-dependent features of OpenGL,
+							extra dependencies <code>glutin_wgl_sys</code> (WGL) and <code>glutin_glx_sys</code> (GLX)
+							are specifically added, though those are supposed to be core crates for <code>glutin</code>,
+							which is not used here; these are used with <code>sdl3</code>.
+						</p>
+						<p>
+							WGL and GLX should be handled by <code>ogl::GLExHandle</code> held by <code>GLHandle</code>,
+							but right now only the WGL extension list is fetched.
+							Those detected extensions are stored in <code>GLExHandle::extensions</code>,
+							and they are used by whether specific extensions are included in the set.
+							A use of this is reserved later, <code>WGL_EXT_swap_control_tear</code>
+							and <code>GLX_EXT_swap_control_tear</code> for Adaptive VSync, but not implemented for now.
+						</p>
+						<p>
+							<code>CanvasHandle::draw_gwr_shadow</code> is added, so the original
+							<code>Camera3d::draw</code> function has been renamed to <code>draw_geo</code>,
+							for the new <code>draw_sdw</code> function.
+							<code>Camera3d::draw_geo</code> now also requires a parameter of <code>LightSpace</code>
+							to render shadows along with the geometries.
+							Besides, the new functions <code>draw_text_rect</code> and <code>draw_text_glyph</code>
+							are quite inconsistent in the forms,
+							though these are supposed to be used in the <code>font</code> module.
+							This kind of functions should be better organized for better logics and structures.
+						</p>
+						<p>
+							Implementations of <code>RenderPrimitive</code> also added
+							<code>gl: &amp;'static GLHandle</code> as a field to simplify the code,
+							but it is still inconsistent with some other code.
+							Although <code>GeneralTransform</code> has been implemented to replace all other
+							<code>PrimModelTransform</code>s previously,
+							it is necessary to consider whether there is such a need to use this trait
+							and even whether there should be a better code structure to support interoperation
+							with the AGIM layout model.
+						</p>
+						<p>
+							<code>rendering3d::RenderPrimitive</code> is also renamed to <code>Render3dPrimitive</code>
+							to prevent naming conflict with <code>rendering::RenderPrimitive</code>,
+							so that <code>Render3dPrimitive</code> is no longer hidden within
+							<code>DrawableWorldObj</code>.
+							Then, <code>Render3dPrimitive</code> is solely owned in Kryon,
+							and <code>DrawableWorldObj</code> holds reference to <code>dyn Render3dPrimitive</code>
+							instead of an owned boxed instance.
+							<code>Render3DEfx</code> is implemented for specialized effect,
+							and extra rendering attributes apply on the <code>Render3dPrimitive</code> for
+							the <code>DrawableWorldObj</code> instance associated.
+						</p>
+						<p>
+							<code>Render3dPrimitive</code> also becomes immutable such that no functions like
+							<code>set_pos_f32</code> and <code>set_pos_f64</code> would be implemented.
+							Then, it should be safe enough that even instances of <code>DrawableWorldObj</code> refer
+							<code>Render3dPrimitive</code> immutably.
+						</p>
+						<p>
+							For <code>SimpleMesh3dGeom</code>, it is still a geometry,
+							but with multiple triangles for one simple shape, computed via the helper library,
+							<code>csgrs</code>'s <code>Mesh</code>.
+							Nevertheless, integration with mesh computation should be improved;
+							besides, it is less likely that TerraModulus actually uses this kind of shapes
+							other than just cuboids.
+							<code>csgrs</code> has only be used in 3D rendering for now,
+							so its use has also been changed from <code>f32</code> to <code>f64</code>.
+						</p>
+						<p>
+							Also, there should be a better API to support uniform values and vertex attributes,
+							without being too raw.
+						</p>
+						<p>
+							For now, <code>Render3DEfx</code> only supports a simple monochrome attribute,
+							as a <code>enum</code> of <code>Color</code>, but this only applies on geometries for now.
+							Then, implementations of <code>Render3dPrimitive</code> exclude the rendering effects
+							(<code>Color</code>) and now include only renderer objects associated with
+							the handle owned in Kryon.
+							Practically, each surface of a geometry may be rendered with a texture or
+							special color effects, including monochrome solid colors and transparency-related effects.
+							Most likely there should be a good structure to support both these effects with
+							a simpler interface without having to use traits like
+							<code>Geom</code> and <code>Mesh</code> (as well as shaders),
+							that are basically still not used right now.
+						</p>
+						<p>
+							Due to implementation of axis helpers, several geometries are also added to GWR API,
+							including lines and quads in 3D forms.
+							However in reality, most likely only quads and arbitrary meshes formed by triangles
+							would be used; lines are likely not useful to be rendered due to various potential factors,
+							but quads that enhance rendering of the line geometries.
+							This is demonstrated by rendering of the axes, where the lines are too thin to be seen.
+							Besides, certain common geometries may still be constructed via specialized functions
+							for the geometries made of meshes.
+							This can allow using Ferricia for certain basic geometries that are difficult to be
+							simply represented by triangles,
+							while reducing complexities of mesh computations on the Kryon side.
+						</p>
+						<p>
+							Originally, each Void Geom uses a single owned instance of Vertex Array Object (VAO)
+							created each time a Void Geom is created.
+							It has been changed to reuse the same VAO since the underlying model is the same for
+							all Environment Void Geoms, also separating coloring (this would be textures in general),
+							and thus only a single model instance of VAO is needed for each type of Void Geom.
+							Then, it is possible to offload the main world generation process to a parallel thread,
+							to display progress on screen, by only creating the graphical models
+							(<code>Render3dPrimitive</code>) on the main thread beforehand, while reducing memory usage.
+							This is done by separating ownership for <code>Render3dPrimitive</code>:
+							completely manage ownership in Kryon, use reference pointers to
+							<code>Render3dPrimitive</code> when creating <code>DrawableWorldObj</code>
+							(originally <code>Render3dPrimitive</code> was hidden, and Kryon only saw
+							<code>DrawableWorldObj</code> without touching the model structs).
+							Therefore, in Kryon, <code>WorldObjDrawable</code> became a final class with
+							a new sealed class named <code>WorldObjGeom</code> for the models.
+						</p>
+					</content>
+				</section>
+				<section title="Session Handling">
+					<content>
+						<p>
+							Rendering session handling likely should be better handled:
+							currently simple scissor testing
+							(<code>enableScissor</code> and <code>disableScissor</code>),
+							depth testing (<code>enableDepthTest</code> and <code>disableDepthTest</code>)
+							and shadow rendering setup
+							(<code>startShadowRendering</code> and <code>endShadowRendering</code>)
+							are using scope managing via function callback running in place.
+							Though those implementations are still not perfect, the basic idea of scoping is there.
+							However, the current way requires assumption of correct invocation order,
+							which is quite low level and non-idiomatic.
+						</p>
+						<p>
+							Like, in <code>Camera3d::start_shadow_rendering</code> and
+							<code>Camera3d::end_shadow_rendering</code>, it is assumed that scissoring is used,
+							so scissoring is disabled and re-enabled respectively, but it is not a practical solution.
+						</p>
+						<p>
+							On the other hand, it may still be better to manage and operate object states in Ferricia
+							and avoid too many repeated JNI invocations in each frame,
+							so this kind of session controlling functions may not be necessary,
+							and relevant states are directly processed by just a few predominant JNI functions
+							to process objects and rendering.
+							For example, one may synchronize changes from Kryon to Ferricia and
+							process entirely within Ferricia without any need to repeatedly go through JNI.
+							At the same time, several hot-calling JNI functions require
+							a relatively large set of parameters,
+							like <code>drawGwrObj</code> and <code>drawGwrShadow</code>;
+							if states are internally managed within Ferricia,
+							this kind of JNI invocations can also be avoided.
+						</p>
+					</content>
+				</section>
+				<section title="Client-Server Modules">
+					<content>
+						<p>
+							It shall exactly define what client/server/common should really include.
+							There are release targets of (desktop) client and (dedicated) server,
+							but both should include the same server running logics.
+							For world running functions, those may be separately managed as a particular module,
+							like world runners, but somehow they also act like servers,
+							that clients still have to interact with them even for single player worlds.
+						</p>
+						<p>
+							As an exmaple, for each feature:
+						</p>
+						<list>
+							<li>UI: client</li>
+							<li>assets: mostly just clients, but servers likely need to host assets; some world logics also use assets</li>
+						</list>
+						<p>
+							For each target:
+						</p>
+						<list>
+							<li>
+								client target
+								<list>
+									<li>all UI</li>
+									<li>assets</li>
+								</list>
+							</li>
+							<li>
+								server target
+								<list>
+									<li>interactive CLI/terminal</li>
+									<li>optionally GUI/TUI</li>
+								</list>
+							</li>
+						</list>
+					</content>
+				</section>
+				<section title="Miscellaneous Quality">
+					<content>
+						<p>
+							Resilience with hardware device availability.
+							Although it is the simplest to always assume that certain devices upon detected
+							should continue being available during the session of the application program,
+							it would harm UX whenever the assumption breaks, causing abortion of process,
+							interruption of running processes, or even crash of program.
+						</p>
+						<p>
+							<code>nvtt_rs</code> was added as a placeholder remind (in <code>Cargo.toml</code>)
+							of a CUDA crate that can be used in the future in case of specialized computing
+							other than OpenCL (<code>opencl3</code>) for parallelization.
+						</p>
+					</content>
+				</section>
+				<section title="Miscellaneous Utilities">
+					<content>
+						<p>
+							<code>LateInitObservable</code> acts as a combination of
+							<code>lateinit</code>/<code>notNull</code> and <code>observable</code>,
+							but its usage should be really rare;
+							besides, for more unified semantics,
+							like it should better be made as <code>Delegates.lateInitObservable</code>
+							or <code>Delegates.notNullObservable</code> extension function instead.
+						</p>
+						<p>
+							It is a doubt whether there is a real need for GCD calculation,
+							for calculating ratio (unlikely there is other use);
+							in most arbitrary cases, it is unlikely one could really calculate a GCD value
+							more than one for such cases while decimals are also possible,
+							that simplified ratio becomes unimportant;
+							in cases when ratio is needed,
+							original dimensions should be used as the ratio without
+							mathematically simplifying any value, practically.
+						</p>
+						<p>
+							The current usage of the custom map (for AGIMO Property Map)
+							was actually not an instance of previously proposed Typed Anchor Dynamic Mapping.
+						</p>
+					</content>
+					<section title="Vectors">
+						<content>
+							<p>
+								Most vector-related containers in Kryon have been changed into using
+								<code>vector-math</code> library to enhance interoperability and functionalities,
+								so those vectors can be returned and shared widely across modules;
+								though actually boundaries and scopes of modules should be replanned
+								well to better share classes and states.
+							</p>
+							<p>
+								Thus, there are utilities in <code>engine.common.Containers</code>,
+								though maybe those could be better handled,
+								likely by directly updating the library source.
+							</p>
+							<p>
+								<code>gui.gfx.Vector</code> is still reserved while being empty,
+								but most likely vector-related utilities would not be here,
+								and either in <code>util</code> package or directly in the vector library.
+							</p>
+						</content>
+					</section>
+					<section title="Typed Maps">
+						<content>
+							<p>
+								Originally, <code>TypedAnchorMap</code> was made as an implementation
+								for Typed Anchor Dynamic Mapping,
+								but later has been changed to <code>TypedMap</code> due to the usage.
+								The definition of Typed Anchor Dynamic Mapping is that:
+								the keys are unique by instances determined by memory addresses,
+								and those instances do not store values ("anchor");
+								each key defines a type for the value it maps ("typed");
+								the number of available keys for a map varies ("dynamic").
+							</p>
+							<p>
+								In fact, scenarios of usage of Typed Anchor Dynamic Mapping is rare.
+								Although keys of <code>TypedMap</code> are typed and do not store values,
+								they are not necessarily unique by instances.
+								However, it is still possible to implement <code>TypedAnchorMap</code>
+								as a subclass of <code>TypedMap</code>.
+								Besides, usages like preferences and configurations
+								are better implemented as standard classes or separated entries.
+							</p>
+							<p>
+								Here, <code>TypedMap</code> is just a simple implementation or wrapper of Mutable Map,
+								with a type constraint on the value type being controlled by the key type.
+								A class for <code>Key</code> is also implemented for use of this mapping pattern,
+								but the class only implements the basic feature for type constrain.
+							</p>
+							<p>
+								It is expected exact detailed specifications
+								for this kind of maps to be defined in the future.
+							</p>
+						</content>
+					</section>
+				</section>
+			</section>
+		</section>
+	</body>
+</efp>
