@@ -369,6 +369,71 @@
 						This is noted because mostly the content was copied directly from a draft;
 						it is possible that other similar scenarios may occur.
 					</p>
+					<p>
+						As conclusion, it is possible that some of those testing functions
+						would be reimplemented as demo frameworks, but that would be a Beta thing.
+						However, most features would still have to be tested in demo frameworks even after Alpha,
+						as the application itself would contain only the minimum necessary features.
+						Likely the Launching Screen would be the same across Alpha.
+					</p>
+					<p>
+						Besides, due to this review, several proposals and recommendations for features
+						have been drafted based on the ideas and thoughts.
+						This would include ideas to research on physics libraries and graphics libraries,
+						threading and relevant policies.
+						Also, some important ideas mentioned below may be transformed into new proposals of systems
+						to replace the original ones or ideas done in Preliminary Alpha;
+						this includes drafting a new concrete and complete system of menus referring to CSS but
+						discarding incompatible and unsuitable parts.
+					</p>
+					<p>
+						From the proposal of EFP 9, the idea to apply algorithms similar to CSS was proposed,
+						but it was later found inappropriate and a different approach should be proposed instead;
+						the result is then the new layout computation model proposed below.
+						For this matter, a new proposal of system should be proposed.
+						From this experience, a better workflow should be that one should conduct a specialized
+						research on a topic before really working on a model, in a dedicated space not interfering
+						the actual production environment, like conducting with an ERD entry.
+					</p>
+					<p>
+						For textures and fonts, there is an idea to handle vector graphics and bitmap graphics,
+						but with different supports.
+						There should be some constraints on font types, like sizing and metadata;
+						for general textures, likely most variants are possible, but support on vector images
+						is a question as it depends on supporting libraries being used.
+						Even vector images can be rendered off-canvas, it is still a possible approach.
+						For font families and styles like italic, it is also a question to whether follow
+						the mainstream method to categorize and select the responsible fonts,
+						or actually it should be better if we propose a specialized approach.
+					</p>
+					<p>
+						The works of the new menu system have been really chaotic as several approaches
+						and strategies have been thought and tried with errors.
+						The current model proposed in this version is still far from perfect,
+						so a better framework must be proposed before its actual work.
+						At least this model can barely work for the essential features at the moment.
+					</p>
+					<p>
+						For shaders, it is a tough topic.
+						There are some solutions, but none really completely fits our goals and needs.
+						We need to support all these major platforms at once.
+						There is a project to translate modern shader languages to legacy devices covering
+						all the target devices that are pointed out before, ANGLE.
+						There is also a cross-platform binary language, SPIR-V, but it is not meant for human writing.
+						Even there is SPRIV-Cross to translate across languages, we still need a unified language
+						to handle and adapt shader features really decently.
+						It is impractical to ask authors to write the same set of shaders in different languages,
+						nor is it good to comply with just a single language not
+						utilizing all the potential of different platforms;
+						the result is that, we should write out own shader language that can translate to our own
+						system of intermediate SPIR-V states and adapt all necessary features well,
+						especially when certain features require special handling in the rendering pipeline,
+						that we can barely solely rely on such language translators.
+						If we have our own shading language, authors should also be able to use features that
+						may only be available on certain targets without much burden.
+						This should also allow experimenting specialized device features in this project,
+						as one of the minor objectives.
+					</p>
 				</content>
 				<section title="Additional Main Screen Functions">
 					<content>
@@ -573,6 +638,14 @@
 							generate preset styles for each Layout configurations in actual usages of instances.
 							Eventually, since the implementations for Layout are still incomplete,
 							actual concepts of ASD cannot be adapted into the current structures well.
+						</p>
+						<p>
+							There is currently no transitional states like fading,
+							moving or transitional color changes for most functioning AGIMOs,
+							like button colors,
+							there is even no change of color depending on instantaneous temporary states.
+							However, it is expected to be implemented in Beta,
+							when ASD is more complete to handle such cases well.
 						</p>
 					</content>
 					<section title="Events">
@@ -1306,7 +1379,7 @@
 							<p>
 								World (creation) options should actually be separated from GUI classes,
 								but it is currently placed into <code>WorldCreateScreen</code> to
-								simplifty the code in Alpha.
+								simplify the code in Alpha.
 							</p>
 							<p>
 								There should be separated pipelines for resources in graphics and physics parts,
@@ -1898,6 +1971,93 @@
 							</list>
 						</content>
 					</section>
+					<section title="Framework">
+						<content>
+							<p>
+								<code>gfx</code> package has been moved to <code>mui.gui</code> to
+								clearly separate GUI-related classes from other MUI classes,
+								so other packages like <code>agim</code> and <code>asd</code>
+								are also under <code>mui.gui</code>,
+								where other non-GUI-related parts are under other places under <code>mui</code>.
+							</p>
+							<p>
+								Render System (<code>RenderSystem</code>) handles all rendering tasks
+								on the canvas of the main window.
+							</p>
+							<list>
+								<li>
+									Managers related to text rendering are also kept in this class,
+									but font management should actually be resource management,
+									which is out of scope of this class.
+								</li>
+								<li>
+									All shaders related to 2D rendering are also stored here,
+									but likely there should be a dedicated manager for shaders to
+									better manage rendering tasks between different types of rendering.
+								</li>
+								<li>
+									The Handle of Render System allows operations related to rendering,
+									but outside scope of rendering processing,
+									which would rely on <code>render*</code> methods;
+									the <code>render</code> method is still undecided for the use,
+									like how individual rendering elements should be
+									rendered via a particular interface.
+								</li>
+								<li>
+									Classes of <code>ScissorSession</code> and <code>DepthTestSession</code>
+									are actually quite unnecessary when they are untouched by
+									parameters of helper methods, so this could be one to note in designs.
+								</li>
+								<li>
+									For clear color, such attributes should likely be handled through ASD,
+									with a universal and unified way to handle this kind of global settings;
+									for example, when several Screens stacking set the same attribute,
+									how the final value be determined or how the behavior should act like.
+								</li>
+								<li>
+									<code>newGameplayScreen</code> is unavoidable to be defined here,
+									as it relies on <code>Canvas3d</code> managed by Canvas from Render System,
+									but verbosity could somehow be improved.
+								</li>
+								<li>
+									Besides, values like texture handles and shader handles
+									could be encapsulated by a class to avoid unexpected usage,
+									while there is no yet good management for those resources like textures.
+								</li>
+							</list>
+							<p>
+								Most patterns for <code>HandleImpl</code> should actually be avoidable
+								by using just a single inner class with internal constructor,
+								so there is no need to duplicate the same function signatures.
+							</p>
+							<p>
+								All graphics-related managers are all stored in GUI Manager (<code>GuiManager</code>),
+								where one may depend on one other.
+							</p>
+							<list>
+								<li>
+									<code>proceeded</code> was planned to be run only once to
+									initialize all ASD Processors, but actually it should still be run per frame
+									as ASD processing would likely be updated whenever there may be significant changes
+									in layout structures or any relevant attributes.
+								</li>
+								<li>
+									Exact algorithm to update AGIM/ASD data (<code>updateScreens</code>)
+									in GUI Manager is still unconfirmed;
+									<code>updateCanvas</code> is the render to real canvas method,
+									that should always be followed just after <code>updateScreens</code>,
+									but the necessity to separate those two methods is still uncertain,
+									unless <code>updateScreens</code> may run in higher frequency,
+									like 1000 Hz that typically <code>updateCanvas</code> would never attain.
+								</li>
+							</list>
+							<p>
+								The boundary between Window and Canvas is quite blur in Kryon,
+								but it is clearer in Ferricia,
+								by <code>WindowHandle</code> and <code>CanvasHandle</code> respectively.
+							</p>
+						</content>
+					</section>
 				</section>
 				<section title="Gameplay World Mechanisms">
 					<content>
@@ -1927,6 +2087,31 @@
 							by just putting more spheres to the same Body.
 							This also lead to formation of character configuration and
 							the first use of <code>setPhyRawGeomPlaceableOffsetPos</code>.
+						</p>
+						<p>
+							In <code>World</code>, world generation has been broken down to several pieces,
+							with their own responsibilities;
+							the commander interfaces like <code>Ymir</code> are still defined in <code>World</code>,
+							but corresponding implementations and detailed procedures
+							are upgraded to <code>WorldInitScreen</code>.
+						</p>
+						<p>
+							The major logics of stages are still defined and controlled
+							in <code>World</code> by the flow for <code>Ymir</code>;
+							to supported separated roles for physics and graphics,
+							a <code>Builder</code> to pass a <code>YmirAgent</code> instance from <code>World</code> to
+							the <code>Builder</code> for the instance of <code>Ymir</code> is also required,
+							but this kind of complexity may not be necessary in production;
+							this also supports parallelizing world generation and thus progression tracking from UI.
+						</p>
+						<p>
+							However, object management right now is still poorly implemented;
+							to support both parallel updates of worlds and dynamic changes of world objects,
+							graphical and physical roles for each object have to be managed synchronically,
+							so the logics are kind of complex;
+							therefore, <code>UpdateEvent</code> is implemented to support queuing changes to
+							the world made internally, also ensuring no concurrent modification to the world is made;
+							intermediate holders like <code>CharDescriptor</code> are also implemented due to this.
 						</p>
 					</content>
 					<section title="Geometries">
@@ -1974,6 +2159,119 @@
 								with the collision detection algorithm.
 								The point is that the order of the involved objects becomes smaller
 								by this helper structure.
+							</p>
+							<p>
+								Spaces are quite chaotic at the moment;
+								management of geometries should be improved later.
+							</p>
+							<p>
+								One noticeable change is about the range of Hash Space;
+								originally, the configuration and rationale were not well understood
+								and thus arbitrarily done, but in Hash Space,
+								space is separated in cells with sizes determined by the orders as parameters;
+								by principles, most objects should be in sizes up to about one meter,
+								with some scenarios where a few meters are expected but should not be common.
+							</p>
+							<p>
+								Because of this, range of Hash Space has been changed
+								from <code>2..=12</code> to <code>0..=4</code>; for the values being orders of 2,
+								this means cell sizes are from 1 m to 16 m.
+							</p>
+							<p>
+								Since the worlds are not flat, Quad Tree Space is not suitable here,
+								so only Hash Space can be used effectively.
+							</p>
+							<p>
+								To manage static/stationary bodies well, Static Space Set (<code>StaticSpaceSet</code>)
+								is implemented to manage non-mobile bodies (as Geoms)
+								efficiently in chunks represented by numerous Hash Spaces.
+							</p>
+						</content>
+					</section>
+					<section title="Octree">
+						<content>
+							<p>
+								There were several candidates besides octree, like R-Tree and BVH,
+								but eventually simple octree structure is being used for major usage.
+								Cuboid (<code>Cuboid</code>) was designed to be used as a kind of
+								Axis-Aligned Bounding Box (AABB),
+								but in Octree (<code>Octree</code>), Range is mostly used instead.
+							</p>
+							<p>
+								Implementation of Octree is derived from other implementations
+								and referred from structures of other implementations.
+							</p>
+							<p>
+								Each object in an Octree is expressed as Data (with <code>D</code> type specifier),
+								with Range as the AABB for all objects and ranges of Nodes.
+							</p>
+							<p>
+								Where Nodes also contain Node Ranges (<code>NodeRange</code>)
+								with two parameters of center point and a half-length,
+								and could be converted to Range for further processing.
+							</p>
+							<p>
+								There are three methods for Range, one (<code>intersects</code>)
+								checks for intersection (inclusive) with another Range,
+								one (<code>contains</code>) checks for
+								whether another Range is fully included (inclusive),
+								and the other (<code>center</code>) returns the center point.
+							</p>
+							<p>
+								In each Node (<code>Node</code>), there are a defined Range as <code>range</code>,
+								nullable <code>branches</code> of optionally all branches of this Node
+								and a collection Set of direct objects which are not stored in branches;
+								the implementation of Node is quite similar to the one of the C# implementation for
+								how branches are used and briefly how loose algorithm is used,
+								but there are still variations made;
+								currently, when objects are newly added to a Node,
+								only its base range is checked against for full inclusion of objects regardless of
+								whether it is a branch or not,
+								but the C# implementation always uses loose ranges for encapsulation check,
+								which might potentially act asymmetrically and may be too broad;
+								however, this may cause significant large number of objects
+								being stored as direct objects, reducing filtering performance,
+								so it would likely be better to add more containers to enhance overage of branching,
+								with various strategies;
+								this implementation is especially fixed range with no extension of bounding boxes,
+								but technically, this may cause issues if the root Node (Node as <code>rootNode</code>)
+								contains objects that are not fully included by the Octree range,
+								that objects that fall out of the range may behave unexpectedly in processing,
+								so even a computed overall bounding box for direct objects
+								and branches may be a solution to this;
+								loose ranges are checked against
+								when there is a changed object still in the Node, but not when moved across Nodes.
+							</p>
+							<p>
+								For branches, there is a single class managing all branches,
+								as Branches (<code>Branches</code>), for totally all eight branches generated,
+								keyed by <code>BranchKey</code> of all three binary directions
+								as <code>DirectionS</code>;
+								when an object is tried being added to branches,
+								a similar strategy to the C# is done to get the most matched branch by coordinates,
+								then full inclusion to the base range is checked against before actually adding;
+								for objects not being added to any branches,
+								those are likely added to the base Node as direct objects
+								or up to the parent Node until root Node is reached,
+								especially for cases where objects are changed (in <code>update</code>);
+								changes to objects (AABBs) are observed by adding observers from the Octree,
+								so there could be synchronization problem
+								(with the collection of <code>changedObjects</code>)
+								if observers are triggered in a different thread.
+							</p>
+							<p>
+								There are two filtering methods <code>filterCollidingObjects</code>
+								and <code>simpleFilterRangeObjects</code>,
+								where the former was the original one while the latter was the simplified one;
+								those are mostly identical except that the former utilizes Flow
+								while the latter utilizes Sequence;
+								Flow is used for computational heavy intersection test
+								while Sequence is for simpler one,
+								so it depends on how complex the used implementation of <code>GeometryRange3d</code> is;
+								if there are only a few arithmetic operations,
+								it should be performant enough without overhead of threading with Flow to use Sequence,
+								but currently, the implementation of advanced <code>GeometryRange3d</code>
+								was computationally too complicated to be used effectively.
 							</p>
 						</content>
 					</section>
@@ -2918,6 +3216,44 @@
 						</p>
 					</content>
 				</section>
+				<section title="Client-Server Modules">
+					<content>
+						<p>
+							It shall exactly define what client/server/common should really include.
+							There are release targets of (desktop) client and (dedicated) server,
+							but both should include the same server running logics.
+							For world running functions, those may be separately managed as a particular module,
+							like world runners, but somehow they also act like servers,
+							that clients still have to interact with them even for single player worlds.
+						</p>
+						<p>
+							As an exmaple, for each feature:
+						</p>
+						<list>
+							<li>UI: client</li>
+							<li>assets: mostly just clients, but servers likely need to host assets; some world logics also use assets</li>
+						</list>
+						<p>
+							For each target:
+						</p>
+						<list>
+							<li>
+								client target
+								<list>
+									<li>all UI</li>
+									<li>assets</li>
+								</list>
+							</li>
+							<li>
+								server target
+								<list>
+									<li>interactive CLI/terminal</li>
+									<li>optionally GUI/TUI</li>
+								</list>
+							</li>
+						</list>
+					</content>
+				</section>
 				<section title="Miscellaneous Quality">
 					<content>
 						<p>
@@ -2935,6 +3271,30 @@
 					</content>
 				</section>
 				<section title="Miscellaneous Utilities">
+					<content>
+						<p>
+							<code>LateInitObservable</code> acts as a combination of
+							<code>lateinit</code>/<code>notNull</code> and <code>observable</code>,
+							but its usage should be really rare;
+							besides, for more unified semantics,
+							like it should better be made as <code>Delegates.lateInitObservable</code>
+							or <code>Delegates.notNullObservable</code> extension function instead.
+						</p>
+						<p>
+							It is a doubt whether there is a real need for GCD calculation,
+							for calculating ratio (unlikely there is other use);
+							in most arbitrary cases, it is unlikely one could really calculate a GCD value
+							more than one for such cases while decimals are also possible,
+							that simplified ratio becomes unimportant;
+							in cases when ratio is needed,
+							original dimensions should be used as the ratio without
+							mathematically simplifying any value, practically.
+						</p>
+						<p>
+							The current usage of the custom map (for AGIMO Property Map)
+							was actually not an instance of previously proposed Typed Anchor Dynamic Mapping.
+						</p>
+					</content>
 					<section title="Vectors">
 						<content>
 							<p>
